@@ -1,0 +1,184 @@
+@font-face { font-family: Spartan; src: url('/fonts/spartan-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Spartan; src: url('/fonts/spartan-latin.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+@property --page { syntax: '<color>'; inherits: true; initial-value: #041c17; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #f5f0e4; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ff9e80; }
+
+:root {
+  --ink-2: color-mix(in srgb, var(--ink) 72%, var(--page));
+  --ink-3: color-mix(in srgb, var(--ink) 50%, var(--page));
+  --hair: color-mix(in srgb, var(--ink) 13%, transparent);
+  --cup: color-mix(in srgb, var(--deep) 62%, #000);
+  --groove: color-mix(in srgb, var(--ink) 13%, transparent);
+  --dusk: color-mix(in srgb, var(--night) 82%, var(--ink));
+  --panel: color-mix(in srgb, var(--mid) 30%, var(--page));
+  --lift: color-mix(in srgb, var(--mid) 46%, var(--page));
+  --rim: color-mix(in srgb, var(--hi) 24%, transparent);
+  --on-hand: #10171c;
+  --ease: cubic-bezier(.2, .9, .25, 1);
+  --drop: cubic-bezier(.3, 1.55, .55, 1);
+  --t: max(env(safe-area-inset-top, 0px), 14px);
+  --b: env(safe-area-inset-bottom, 0px);
+  transition: --page .64s, --ink .64s, --accent .64s;
+}
+:root.pale { --cup: color-mix(in srgb, var(--ink) 16%, var(--page)); --panel: color-mix(in srgb, #fff 62%, var(--page)); --lift: color-mix(in srgb, #fff 82%, var(--page)); --rim: #fff; --on-hand: #fff; --dusk: color-mix(in srgb, var(--night) 78%, var(--page)); }
+
+* { box-sizing: border-box; }
+html { background: var(--page); color: var(--ink); font: 400 18px/1.34 Spartan, system-ui, sans-serif; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+body { margin: 0; min-height: 100dvh; position: relative; overflow-x: hidden; background: var(--page); -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; font-weight: inherit; }
+ul, ol { list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+small { font-size: 16px; color: var(--ink-2); }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+svg .solid { fill: currentColor; stroke: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+input, textarea { user-select: text; -webkit-user-select: text; }
+
+#dial { position: absolute; top: 0; left: 0; display: block; }
+#app { position: relative; }
+main { position: relative; max-width: 480px; margin: 0 auto; padding: 0 22px calc(150px + var(--b)); outline: none; }
+/* the status bar writes in white, whatever the dial: over the pale one the bezel throws a shadow for it to stand on */
+.pale body::before { content: ''; position: fixed; inset: 0 0 auto; height: calc(var(--t) * 1.5); z-index: 30; pointer-events: none; background: linear-gradient(#1a2430 0, #1a2430f0 40%, #1a2430a6 68%, #1a243038 86%, #1a243000); }
+.pale body::before { transition: opacity .5s; }
+.film body::before { opacity: 0; }
+body::after { content: ''; position: fixed; inset: 0 0 auto; height: calc(var(--t) + 26px); z-index: 20; pointer-events: none; background: linear-gradient(var(--page) 45%, transparent); opacity: 0; transition: opacity .2s; }
+body.scrolled::after { opacity: 1; }
+
+/* a page arrives the way the camera goes: out of the depth, from behind the eye, or from below */
+main.arrive { animation: arrive .52s var(--ease) both; transform-origin: 50% 240px; }
+main.in { --from: scale(.93); } main.out { --from: scale(1.07); } main.up { --from: translateY(46px); } main.down { --from: translateY(-30px); }
+@keyframes arrive { from { opacity: 0; transform: var(--from); } 35% { opacity: 0; } }
+/* during the opening film there is only the dial; then the page rises under it, piece by piece */
+.film, .film body { overflow: hidden; }
+.film #app, .film #nav { opacity: 0; pointer-events: none; transition: none; }
+.landed :is(.top, .reading, .note, .block, .question > *, #nav) { animation: land .8s var(--ease) backwards; }
+.landed :is(.reading, .question > :nth-child(2)) { animation-delay: .10s; }
+.landed .question > :nth-child(n + 3) { animation-delay: .22s; }
+.landed .note { animation-delay: .20s; }
+.landed .block { animation-delay: .30s; }
+.landed #nav { animation-delay: .24s; }
+@keyframes land { from { opacity: 0; translate: 0 18px; } }
+main.leave { position: absolute; left: 0; right: 0; pointer-events: none; animation: leave .16s ease-in both; }
+@keyframes leave { to { opacity: 0; } }
+
+/* ---- the top of a page, over the dial */
+.stage { position: relative; margin: 0 -22px; }
+.top { position: absolute; inset: calc(var(--t) + 6px) 22px auto; display: flex; justify-content: space-between; align-items: flex-start; }
+.top h1 { font-size: 21px; font-weight: 600; line-height: 1.2; }
+.top p { font-size: 16px; color: var(--ink-2); margin-top: 1px; }
+.round { flex: none; width: 48px; height: 48px; margin: -7px -12px 0 0; display: grid; place-items: center; border-radius: 50%; }
+.round svg { width: 25px; }
+.hot { position: absolute; border-radius: 50%; }
+/* iOS sends a click only to what looks as if it can be pressed */
+[data-act] { cursor: pointer; }
+.hand { cursor: pointer; position: absolute; left: 50%; transform: translateX(-50%); border-radius: 50%; touch-action: pan-y; }
+/* on the sides of the ring a pull along it is a pull up or down: there the page gives way to the hand */
+.hand::before, .hand::after { content: ''; position: absolute; top: 24%; bottom: 24%; width: 21%; touch-action: none; }
+.hand::before { left: 0; }
+.hand::after { right: 0; }
+.drawn { position: absolute; left: 50%; transform: translateX(-50%); }
+
+.reading { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 4px 0 2px; }
+.reading h2 { font-size: 25px; font-weight: 600; line-height: 1.16; letter-spacing: -.01em; }
+.reading .at { color: var(--accent); }
+.reading p { color: var(--ink-2); margin-top: 3px; }
+.play { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--metal) 42%, transparent); transition: transform .18s var(--ease), background .18s; }
+.play svg { width: 21px; margin-left: 1px; }
+.play.big { width: 56px; height: 56px; color: var(--on-hand); background: linear-gradient(160deg, color-mix(in srgb, var(--hand) 88%, #fff), color-mix(in srgb, var(--hand) 74%, #000)); box-shadow: inset 0 1px 0 #ffffff80, 0 6px 16px #0000004d; }
+.play.big svg { width: 29px; }
+.play:active { transform: scale(.93); }
+
+/* ---- the card with one thing to say */
+.note { margin: 20px 0 4px; padding: 17px 18px 16px; border-radius: 20px; background: var(--panel); box-shadow: inset 0 1px 0 var(--rim); text-wrap: pretty; }
+.note > p { line-height: 1.32; }
+.note > small { display: block; margin-top: 5px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+.pill { position: relative; min-height: 44px; padding: 3px 17px 0; display: inline-flex; align-items: center; gap: 8px; border-radius: 22px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--metal) 42%, transparent); font-size: 17px; overflow: hidden; transition: transform .18s var(--ease); }
+.pill input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 17px; }
+.pill:active, .chip:active { transform: scale(.96); }
+.pill.full { color: var(--on-hand); font-weight: 500; background: linear-gradient(170deg, color-mix(in srgb, var(--hand) 90%, #fff), color-mix(in srgb, var(--hand) 82%, #000)); box-shadow: inset 0 1px 0 #ffffff80; }
+.quiet { min-height: 44px; padding: 3px 8px 0; color: var(--ink-2); font-size: 17px; }
+
+/* ---- lists */
+.block { margin-top: 30px; }
+.block > header, .fold > summary { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; }
+.block > header h2, .fold > summary h2 { flex: 1; font-size: 20px; font-weight: 600; }
+.block > header p, .fold > summary p { color: var(--ink-2); font-size: 17px; }
+.block > header p b { font-weight: 600; color: var(--ink); }
+.fold > summary { list-style: none; cursor: pointer; min-height: 48px; align-items: center; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary svg { width: 21px; color: var(--ink-3); transition: transform .3s var(--ease); }
+.fold[open]:not(.closing) > summary svg { transform: rotate(180deg); }
+.empty { color: var(--ink-2); padding: 10px 0 4px; text-wrap: pretty; }
+.choose { width: 100%; min-height: 54px; margin: 6px 0 4px; padding: 4px 16px 2px; display: flex; align-items: center; gap: 11px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--metal) 38%, transparent); color: var(--ink-2); font-size: 17px; line-height: 1.22; }
+.choose svg { flex: none; width: 17px; color: var(--accent); }
+
+.row { display: flex; align-items: center; min-height: 66px; position: relative; }
+.row + .row::before { content: ''; position: absolute; left: 58px; right: 0; top: 0; height: 1px; background: var(--hair); }
+.line { flex: 1; min-width: 0; display: flex; align-items: baseline; padding: 11px 0 9px; }
+.line time { flex: none; width: 58px; font-size: 16px; color: var(--ink-2); }
+.line time .mark { width: 14px; margin: 0; }
+.line time .mark svg { width: 14px; }
+.line span { flex: 1; min-width: 0; }
+.line b { display: block; font-weight: 500; line-height: 1.22; transition: color .3s; text-wrap: balance; }
+.line small { display: block; margin-top: 2px; line-height: 1.24; }
+.late time { color: var(--accent); }
+.is-done b { color: var(--ink-3); }
+.row .play { margin-right: 2px; }
+.mark { display: inline-block; width: 11px; margin-right: 7px; color: var(--accent); vertical-align: 0; }
+.mark svg { width: 12px; }
+.nowline { height: 0; position: relative; z-index: 1; border-top: 1.5px solid var(--accent); margin: 13px 0 13px 58px; }
+.nowline span { position: absolute; left: -58px; top: -10px; font-size: 16px; line-height: 20px; color: var(--accent); font-weight: 500; }
+.nowline + .row::before { display: none; }
+
+/* a habit is a cup in which a pearl drops; a thing is a frame that fills with enamel: the same two as on the dial */
+.tick { flex: none; width: 54px; height: 56px; margin-right: -10px; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.tick i { position: relative; display: block; }
+.pearl i { width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--c) 17%, var(--cup)); box-shadow: inset 0 2.5px 5px #0000008c, 0 0 0 1.5px color-mix(in srgb, var(--c) 66%, transparent); }
+.pale .pearl i { box-shadow: inset 0 2px 4px #00000038, 0 0 0 1.5px color-mix(in srgb, var(--c) 72%, transparent); }
+.pearl i::after { --ball: color-mix(in srgb, var(--ink) 80%, var(--c)); content: ''; position: absolute; inset: .5px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fff 0 5%, color-mix(in srgb, var(--ball) 78%, #fff) 20%, var(--ball) 46%, color-mix(in srgb, var(--ball) 62%, #000) 100%); box-shadow: 0 2px 5px #00000073; opacity: 0; transform: translateY(-19px) scale(1.16); transition: transform .16s ease-in, opacity .14s; }
+.pearl.done i::after { opacity: 1; transform: none; transition: transform .42s var(--drop), opacity .06s; }
+.pearl.small i::after { opacity: 1; transform: scale(.6); transition: transform .42s var(--drop), opacity .06s; }
+.pearl.part i::before { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--part) * 1turn), transparent 0); mask: radial-gradient(circle, transparent 12px, #000 12.7px); }
+.pearl.skip i { background: none; box-shadow: none; border: 1.5px dashed var(--ink-3); }
+.pearl.slip i::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--ink-3); }
+.enamel { margin-right: -6px; }
+.enamel i { width: 36px; height: 23px; border-radius: 7.5px; overflow: hidden; background: color-mix(in srgb, var(--c) 17%, var(--cup)); box-shadow: inset 0 1.5px 4px #00000080, 0 0 0 1.5px color-mix(in srgb, var(--c) 72%, transparent); }
+.pale .enamel i { box-shadow: inset 0 1.5px 3px #00000030, 0 0 0 1.5px color-mix(in srgb, var(--c) 76%, transparent); }
+.enamel i::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff) 0, var(--c) 26% 68%, color-mix(in srgb, var(--c) 78%, #000)); box-shadow: inset 0 1px 0 #ffffff70; transform: translateX(-102%); transition: transform .2s ease-in; }
+.enamel.done i::before { transform: none; transition: transform .44s var(--ease); }
+.enamel svg { position: absolute; inset: 1.5px 8px; width: 20px; height: 20px; color: var(--page); stroke-width: 2.4; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset .12s; }
+.pale .enamel svg { color: #fff; }
+.enamel.done svg { stroke-dashoffset: 0; transition: stroke-dashoffset .28s .24s; }
+.tick:active i { transform: scale(.92); }
+.tick i { transition: transform .16s var(--ease); }
+
+/* ---- the bar with the crown */
+.nav { position: fixed; inset: auto 0 0; z-index: 40; height: calc(66px + var(--b)); padding: 0 max(10px, calc(50vw - 230px)) var(--b); display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; background: linear-gradient(to top, var(--page) 70%, color-mix(in srgb, var(--page) 88%, transparent) 88%, transparent); transition: transform .42s var(--ease), opacity .3s; }
+.nav.hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
+.nav a { height: 58px; display: grid; place-items: center; padding-top: 5px; font-size: 16.5px; color: var(--ink-2); transition: color .3s; }
+.nav a.on { color: var(--ink); font-weight: 600; }
+.nav a.live { color: var(--accent); font-weight: 600; }
+.nav .pin { position: absolute; left: 0; top: 9px; width: 11px; color: var(--accent); transform: translateX(calc(var(--at, 0) * 1px)); transition: transform .5s var(--ease), opacity .3s; pointer-events: none; }
+.nav .pin svg { width: 11px; }
+.crown { position: relative; justify-self: center; width: 60px; height: 60px; margin-top: -20px; border-radius: 50%; color: var(--on-hand); transition: transform .3s var(--ease); background: repeating-conic-gradient(color-mix(in srgb, var(--hand) 94%, #fff) 0 4deg, color-mix(in srgb, var(--hand) 52%, #000) 6deg 8deg, color-mix(in srgb, var(--hand) 94%, #fff) 10deg); box-shadow: 0 7px 18px #0006, 0 0 0 3px var(--page); }
+.crown::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: conic-gradient(from 40deg, color-mix(in srgb, var(--hand) 90%, #fff), color-mix(in srgb, var(--hand) 74%, #000), color-mix(in srgb, var(--hand) 92%, #fff), color-mix(in srgb, var(--hand) 70%, #000), color-mix(in srgb, var(--hand) 90%, #fff)); box-shadow: inset 0 1px 1px #ffffff99, 0 0 2px #0009; }
+.crown svg { position: absolute; inset: 15px; width: 30px; stroke-width: 2.1; }
+.crown:active { transform: rotate(24deg) scale(.95); }
+
+/* ---- what tells and what opens over the page */
+.toast { position: fixed; z-index: 70; left: 16px; right: 16px; margin: 0 auto; bottom: calc(92px + var(--b)); width: fit-content; max-width: 440px; min-height: 50px; padding: 4px 8px 2px 20px; display: flex; align-items: center; gap: 6px; border-radius: 25px; background: var(--ink); color: var(--page); font-size: 17px; line-height: 1.2; transform: translateY(30px); opacity: 0; pointer-events: none; transition: transform .36s var(--ease), opacity .2s; }
+/* over an open sheet it comes from above, away from the buttons at the bottom */
+.sheet.on ~ .toast { bottom: auto; top: calc(var(--t) + 6px); }
+.sheet.on ~ .toast:not(.on) { transform: translateY(-30px); }
+.toast:empty { display: none; }
+.toast.on { transform: none; opacity: 1; pointer-events: auto; }
+.toast span { padding: 8px 12px 6px 0; }
+.toast button { min-height: 44px; padding: 3px 14px 0; font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 350px) { .nav a { font-size: 15px; } main { padding-left: 18px; padding-right: 18px; } .stage { margin: 0 -18px; } .top { left: 18px; right: 18px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; } }

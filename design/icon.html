@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cadran, the icon</title>
+<!-- The icon, drawn by the shader of the dial itself with a wider ring and a stronger hand. Open it in the dev server
+     (npm run dev, then /cadran/design/icon.html?size=1024&part=.86) and keep the picture as design/icon.png; `part` is how much
+     of the square the ring fills, .66 for the maskable one. scripts/icons.mjs makes every size out of the two. -->
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style>
+<canvas id="c"></canvas>
+<script type="module">
+import { COMMON, MAX_ARCS, VERTEX } from '../src/dial/glsl.ts';
+import { LACQUERS } from '../src/dial/themes.ts';
+const q = new URLSearchParams(location.search), size = Number(q.get('size') ?? 1024), part = Number(q.get('part') ?? .86), l = LACQUERS[q.get('dial') ?? 'smarald'];
+const canvas = document.getElementById('c'), k = 2;
+canvas.width = canvas.height = size * k; canvas.style.width = canvas.style.height = `${size}px`;
+const gl = canvas.getContext('webgl2', { alpha: false, preserveDrawingBuffer: true });
+// the grain against banding is left out: it would only make the file larger
+const wide = COMMON.replace('const float RM=.722,HW=.058;', 'const float RM=.80,HW=.115;').replace('return c+(rnd2(ivec2(at))-.5)/255.;', 'return c;');
+const fragment = `#version 300 es
+${wide}
+out vec4 o; uniform vec2 uSize;
+void main(){
+  vec2 p=(gl_FragCoord.xy/uSize.x*2.-1.)/uSize.y*.915; px=2./uSize.x/uSize.y*.915;
+  float r=length(p),th=ang(p); vec2 l=dir(uLight),n=p/max(r,1e-4);
+  vec3 c=lacquer(r*.80,th);
+  float side=dot(n,l),dr=abs(r-RM)-HW;
+  c*=1.-.45*smoothstep(.06,0.,dr)*step(0.,dr)*clamp(-side*.5+.5,0.,1.);
+  if(dr<.03){
+    vec3 g=turned(r,th,.36,mix(cDeep,cMid,.10)*.62,.12);
+    float a=turn(th-(uSleep.x+uSleep.y)*.5),w=(uSleep.y-uSleep.x)*.5;
+    g=mix(g,goldstone(p*.52,th)*1.35,cov((abs(a)-w)*r));
+    float wall=r>RM?side:-side; g*=1.-.66*smoothstep(-.05,0.,dr)*clamp(wall,0.,1.);
+    c=mix(c,g,cov(dr)); c=mix(c,cMetal*(.42-.50*wall+.45*pow(max(-wall,0.),4.)),cov(abs(dr)-.0058)*.95);
+  }
+  c=arcs(c,p,r,th,l);
+  vec2 u=dir(uNow),v=vec2(u.y,-u.x),h=vec2(dot(p,v)/2.5,dot(p,u)*.98); vec2 s=p+l*.040; vec2 hs=vec2(dot(s,v)/2.5,dot(s,u)*.98);
+  c*=1.-.62*max(smoothstep(.030,-.016,handShape(hs)),smoothstep(.150,.075,length(p+l*.030)));
+  float d=handShape(h),g=sign(h.x)*dot(v,l),spine=smoothstep(.0035,0.,abs(h.x));
+  vec3 m=cHand*(.30+.95*clamp(.5+.75*g,0.,1.))+vec3(1.)*spine*.16; m=mix(m,cAccent*(.80+.34*clamp(.5+.8*g,0.,1.)),cov(.560-h.y)); m=mix(m,cDeep*.5,cov(abs(h.y-.556)-.0045)*.8);
+  c=mix(c,m,cov(d));
+  float cap=r-.098; vec3 b=cHand*(.46+.50*side*smoothstep(.03,.085,r))+cHand*.34*pow(abs(cos(th-uLight)),12.); b=mix(b,cHand*(.35-.35*side),cov(abs(r-.050)-.006));
+  c=mix(c,b,cov(cap));
+  o=vec4(encode(c,gl_FragCoord.xy),1.);
+}`;
+const shader = (kind, source) => { const s = gl.createShader(kind); gl.shaderSource(s, source); gl.compileShader(s); return s; };
+const program = gl.createProgram();
+gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragment)); gl.bindAttribLocation(program, 0, 'at'); gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+const at = (name) => gl.getUniformLocation(program, name), hour = (h) => (h / 24 - .5) * Math.PI * 2, linear = (hex) => { const n = parseInt(hex.slice(1), 16); return [16, 8, 0].map((x) => (((n >> x) & 255) / 255) ** 2.2); };
+for (const [name, key] of Object.entries({ cPage: 'page', cDeep: 'deep', cMid: 'mid', cHi: 'hi', cInk: 'ink', cMetal: 'metal', cHand: 'hand', cAccent: 'accent', cNight: 'night' })) gl.uniform3fv(at(name), linear(l[key]));
+gl.uniform3fv(at('uArea'), l.areas.flatMap(linear));
+const arcs = [[7.4, 10.6, 0], [15.6, 17.6, 2], [18.1, 20.4, 1]], list = new Float32Array(MAX_ARCS * 4);
+arcs.forEach(([a, b, area], i) => list.set([hour(a), hour(b), area, 1], i * 4));
+gl.uniform1i(at('uArcs'), arcs.length); gl.uniform4fv(at('uArc'), list);
+gl.uniform2f(at('uSleep'), hour(22), hour(30)); gl.uniform1f(at('uSweep'), 99); gl.uniform1f(at('uDay'), 1); gl.uniform1f(at('uGold'), .15);
+const now = hour(14.4); gl.uniform1f(at('uNow'), now); gl.uniform1f(at('uLight'), now - .55); gl.uniform1f(at('uPale'), l.pale ? 1 : 0);
+gl.uniform2f(at('uSize'), size * k, part); gl.viewport(0, 0, size * k, size * k); gl.drawArrays(gl.TRIANGLES, 0, 3);
+window.ready = true;
+</script>
