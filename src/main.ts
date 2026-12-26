@@ -259,11 +259,38 @@ addEventListener('hashchange', () => { haptic(); if (isOpen()) closeSheet(); ren
 addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 24), { passive: true });
 addEventListener('resize', () => { dial?.resize(); render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || rang()) return; pulse(); render(); });
+// The first painting of a page waits for the graphics card to learn its shadows and gradients: half a second for the
+// pearls of the habits. Each page is painted once, unseen, while nothing happens, so that the visit itself does not wait.
+const later = (go: () => void) => { if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(go, { timeout: 1500 }); else window.setTimeout(go, 300); };
+function rehearse(): void {
+  const names = Object.keys(PAGES).filter((name) => name !== shown), box = document.createElement('div');
+  box.className = 'rehearsal'; box.inert = true; box.setAttribute('aria-hidden', 'true');
+  let down = 0;
+  const next = () => {
+    if (root.classList.contains('film') || isOpen() || isDragging()) { window.setTimeout(() => later(next), 600); return; }
+    const sheet = box.firstElementChild;
+    // a long page is painted one screen at a time, all the way down
+    if (sheet instanceof HTMLElement && (down += innerHeight) < Math.min(sheet.offsetHeight, innerHeight * 6)) sheet.style.transform = `translateY(${-down}px)`;
+    else {
+      const name = names.shift(), page = name === undefined ? undefined : PAGES[name];
+      if (!page) { box.remove(); return; }
+      box.innerHTML = `<main>${page.html()}</main>`; down = 0;
+      if (!box.isConnected) document.body.append(box);
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => later(next)));
+  };
+  window.setTimeout(() => later(next), 900);
+}
+
 /** The marks live only here: the browser is asked not to clear them when space runs low. */
 function keepData(): void { if ('storage' in navigator) void navigator.storage.persist().catch(() => false); }
 
 setPainter(paint, toast, () => toast('Nu mai e loc pe telefon. Fă o copie din Setări.', null));
-await Promise.all(['340', '430'].map((w) => document.fonts.load(`${w} 60px Spartan`, '0123456789')));
+// the numerals of the dial are printed once, so their letters are waited for; but on a bad line they may never come
+let waited = false;
+const letters = Promise.allSettled(['340', '430'].map((w) => document.fonts.load(`${w} 60px Spartan`, '0123456789'))).then(() => { if (waited) dial?.reprint(); });
+await Promise.race([letters, new Promise((go) => { window.setTimeout(go, 2500); })]);
+waited = true;
 if (canvas instanceof HTMLCanvasElement) dial = stage(canvas, LACQUERS[state.dial], safeTop);
 root.classList.toggle('flat', !dial);
 if (import.meta.env.DEV) Object.assign(window, { dial });
@@ -273,6 +300,7 @@ face(); dial?.resize();
 render();
 if (filmIsDue()) playFilm();
 if (state.born) keepData();
+if (!isStart()) rehearse();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   const worker = navigator.serviceWorker, had = worker.controller !== null;

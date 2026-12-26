@@ -20,10 +20,15 @@ const AIMS_TEXT: Record<Aim, [string, string]> = {
   energie: ['Mai multă energie', 'Somn, lumină, mișcare'], minte: ['Minte limpede', 'Concentrare și mai puțin telefon'], corp: ['Corp mai sănătos', 'Pași, forță, mâncare'], liniste: ['Mai multă liniște', 'Respirație, oameni, seri fără ecran'], timp: ['Timp pentru ce contează', 'Plan, concentrare, ordine'],
 };
 
+/** An iPhone keeps what is written in the browser apart from the app on the home screen: who begins here begins twice. */
+const inBrowser = () => 'standalone' in navigator && navigator.standalone === false;
 function body(): string {
-  const next = (label = 'Mai departe', extra = '') => `<div class="onward"><button class="wide" data-act="next">${label}</button>${extra}</div>`;
+  const next = (label = 'Mai departe', soft = false) => `<div class="onward"><button class="wide${soft ? ' soft' : ''}" data-act="next">${label}</button></div>`;
   const ask = (title: string, line: string) => `<h1>${title}</h1><p class="lead">${line}</p>`;
-  if (step === 'salut') return `${ask('Ziua ta, pe un singur cadran', 'Un tur al acului înseamnă o zi întreagă. Pe inel stă planul, mărgelele sunt obiceiurile, iar porțiunea cu stele e somnul. Îți pun câteva întrebări și îl așez după tine.')}${next('Începem')}`;
+  if (step === 'salut') {
+    const what = 'Un tur al acului înseamnă o zi întreagă. Pe inel stă planul, mărgelele sunt obiceiurile, iar porțiunea cu stele e somnul.', title = 'Ziua ta, pe un singur cadran';
+    return inBrowser() ? `${ask(title, what)}<p class="lead">Pune aplicația întâi pe ecranul principal, din meniul de partajare, și deschide-o de acolo. Ce scrii aici, în browser, nu trece în ea.</p>${next('Încep totuși aici', true)}` : `${ask(title, `${what} Îți pun câteva întrebări și îl așez după tine.`)}${next('Începem')}`;
+  }
   if (step === 'somn') { const d = shapeOf(today(), { ...state, shiftWork: false }); return `${ask('Când te trezești de obicei?', 'Alege ora din zilele obișnuite și cât ai vrea să dormi.')}${stepper('wake-by', 'trezirea', clock(state.wake), 'Trezirea')}${stepper('need-by', 'de somn', span(state.need), 'Somnul', true)}<p class="hint center">Culcare pe la ${clock(d.bed)}.</p>${next()}`; }
   if (step === 'ture') return `${ask('Lucrezi în ture?', 'Dacă da, trezirea, somnul și orele obiceiurilor se mută singure după fiecare tură.')}<div class="chips big">${chip('Da, în trei schimburi', state.shiftWork && isPreset('three'), 'data-act="shift-on" data-to="three"')}${chip('Ture de 12 ore', state.shiftWork && isPreset('long'), 'data-act="shift-on" data-to="long"')}${chip('Program fix', state.shiftWork && isPreset('fixed'), 'data-act="shift-on" data-to="fixed"')}${chip('Nu', !state.shiftWork, 'data-act="shift-off"')}</div>${state.shiftWork ? `${shiftRows()}<p class="hint">Atinge o oră ca s-o schimbi. În zilele de noapte îți cer doar varianta scurtă a obiceiurilor; o poți opri din Setări.</p>` : ''}${next()}`;
   if (step === 'calendar') return `${ask('Ce ture ai zilele astea?', 'Alege un schimb și trage cu degetul peste zile. După ce pui două rotații la fel, restul se continuă singur.')}${brushes()}${grid(monday(today()), 4)}<div class="acts">${fileButton}</div>${next(Object.keys(state.shifts).length ? 'Mai departe' : 'Le pun mai târziu')}`;

@@ -67,32 +67,35 @@ function printed(size: number, hour: boolean): HTMLCanvasElement {
 }
 
 interface Part { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null; sheet: WebGLTexture | null; tone: number }
-/** Programs are all started before any of them is asked about: that way the browser builds them side by side. */
-function programs(gl: WebGL2RenderingContext, fragments: string[]): Part[] | null {
+interface Begun { program: WebGLProgram; f: WebGLShader | null }
+/** The browser builds a program on the side; only the first question about it has to wait. */
+function begin(gl: WebGL2RenderingContext, fragment: string): Begun {
   const shader = (kind: number, source: string) => { const s = gl.createShader(kind); if (s) { gl.shaderSource(s, source); gl.compileShader(s); } return s; };
-  const begun = fragments.map((fragment) => {
-    const program = gl.createProgram(), v = shader(gl.VERTEX_SHADER, VERTEX), f = shader(gl.FRAGMENT_SHADER, fragment);
-    if (v && f) { gl.attachShader(program, v); gl.attachShader(program, f); gl.bindAttribLocation(program, 0, 'at'); gl.linkProgram(program); }
-    return { program, f };
-  });
+  const program = gl.createProgram(), v = shader(gl.VERTEX_SHADER, VERTEX), f = shader(gl.FRAGMENT_SHADER, fragment);
+  if (v && f) { gl.attachShader(program, v); gl.attachShader(program, f); gl.bindAttribLocation(program, 0, 'at'); gl.linkProgram(program); }
+  return { program, f };
+}
+function finish(gl: WebGL2RenderingContext, { program, f }: Begun): Part | null {
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error((f && gl.getShaderInfoLog(f)) || gl.getProgramInfoLog(program)); return null; }
+  const known = new Map<string, WebGLUniformLocation | null>();
+  return { program, sheet: null, tone: -1, at(name) { if (!known.has(name)) known.set(name, gl.getUniformLocation(program, name)); return known.get(name) ?? null; } };
+}
+function programs(gl: WebGL2RenderingContext, fragments: string[]): Part[] | null {
   const ready: Part[] = [];
-  for (const { program, f } of begun) {
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error((f && gl.getShaderInfoLog(f)) || gl.getProgramInfoLog(program)); return null; }
-    const known = new Map<string, WebGLUniformLocation | null>();
-    ready.push({ program, sheet: null, tone: -1, at(name) { if (!known.has(name)) known.set(name, gl.getUniformLocation(program, name)); return known.get(name) ?? null; } });
-  }
+  for (const begun of fragments.map((fragment) => begin(gl, fragment))) { const made = finish(gl, begun); if (!made) return null; ready.push(made); }
   return ready;
 }
-function part(gl: WebGL2RenderingContext, fragment: string, hour: boolean): Part | null {
-  const made = programs(gl, [fragment])?.[0], sheet = gl.createTexture();
-  if (!made) return null;
+function ink(gl: WebGL2RenderingContext, sheet: WebGLTexture | null, hour: boolean): void {
   gl.bindTexture(gl.TEXTURE_2D, sheet);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, printed(1536, hour));
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  made.sheet = sheet;
+}
+function part(gl: WebGL2RenderingContext, begun: Begun, hour: boolean): Part | null {
+  const made = finish(gl, begun);
+  if (made) ink(gl, made.sheet = gl.createTexture(), hour);
   return made;
 }
 
@@ -114,20 +117,23 @@ export interface Stage {
   /** One moment of the film, for pictures. */
   still: (t: number) => void;
   lacquer: (l: Lacquer, still?: boolean) => void;
+  /** Prints the numerals again, once their letters have come. */
+  reprint: () => void;
   /** For pictures and tests. */
   settle: () => void;
 }
 
 export function stage(canvas: HTMLCanvasElement, first: Lacquer, safeTop: () => number): Stage | null {
   const open = () => canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-  let gl = open(), day: Part | null = null, chrono: Part | null = null, movement: Part[] | null = null, tone = 0;
+  let gl = open(), day: Part | null = null, chrono: Part | null = null, next: Begun | null = null, movement: Part[] | null = null, tone = 0;
   const build = () => {
     if (!gl) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    day = part(gl, FLAT, false); chrono = null;
+    day = part(gl, begin(gl, FLAT), false); chrono = next = null;
   };
+  const hours = () => { if (gl && !chrono) { chrono = part(gl, next ?? begin(gl, CHRONO), true); next = null; } };
   build();
   if (!gl || !day) return null;
 
@@ -147,6 +153,8 @@ export function stage(canvas: HTMLCanvasElement, first: Lacquer, safeTop: () => 
     }
     draw();
     if (moves.size) ask();
+    // at rest there is time to build the other face, so that the way to it does not wait
+    else if (gl && !chrono && !gl.isContextLost()) next ??= begin(gl, CHRONO);
   };
   const ask = () => { if (!frame) frame = requestAnimationFrame(tick); };
   const move = (name: string, ms: number, step: (k: number) => void, end?: () => void) => {
@@ -162,7 +170,7 @@ export function stage(canvas: HTMLCanvasElement, first: Lacquer, safeTop: () => 
   function go(to: Place, still = false): void {
     const a = { ...cam }, b = cameraAt(to), was = shown, will = to === 'focus' ? 'chrono' : 'day', swap = was !== will, inward = b.r > a.r;
     place = to;
-    if (will === 'chrono' && gl && !chrono) chrono = part(gl, CHRONO, true);
+    if (will === 'chrono') hours();
     // the point the two views have in common travels in a straight line; the size changes by equal steps
     const [px, py] = inward ? [b.fx, b.fy] : [a.fx, a.fy];
     turning = !still;
@@ -267,8 +275,8 @@ export function stage(canvas: HTMLCanvasElement, first: Lacquer, safeTop: () => 
   };
   let landed: () => void = () => {};
   // iOS takes the picture away from an app left in the background; it is made again on return
-  canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); canvas.style.visibility = 'hidden'; day = chrono = movement = null; });
-  canvas.addEventListener('webglcontextrestored', () => { gl = open(); build(); if (gl && place === 'focus') chrono = part(gl, CHRONO, true); draw(); canvas.style.visibility = ''; });
+  canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); canvas.style.visibility = 'hidden'; day = chrono = next = movement = null; });
+  canvas.addEventListener('webglcontextrestored', () => { gl = open(); build(); if (place === 'focus') hours(); draw(); canvas.style.visibility = ''; });
 
   return {
     resize, go,
@@ -313,6 +321,7 @@ export function stage(canvas: HTMLCanvasElement, first: Lacquer, safeTop: () => 
       if (gl && !movement) movement = programs(gl, PARTS);
       moves.clear(); hand = sweeping = 0; fine = 2; play(t); resize(); play(t); draw();
     },
+    reprint() { if (gl && day) ink(gl, day.sheet, false); if (gl && chrono) ink(gl, chrono.sheet, true); ask(); },
     settle() { for (const [, m] of [...moves]) { m.step(1); m.end?.(); } moves.clear(); draw(); },
   };
 }

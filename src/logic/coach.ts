@@ -74,7 +74,7 @@ export function notes(today: DayKey, now: number, s: State): Note[] {
     out.push({ id: `must:${c.habit.id}:${today}`, tone: 'plain', text: `${q(c.habit.name)}: ${wanted > left ? `din cele ${times} de săptămâna asta mai încap ${left === 1 ? 'unul singur, azi' : `${left}, cu tot cu azi`}` : wanted === 1 ? 'mai e unul de făcut săptămâna asta, iar azi e ultima zi' : `mai sunt ${wanted} de făcut săptămâna asta și doar ${wanted} zile, cu tot cu azi`}.` });
   }
   const late = behind(today, s);
-  if (late.length) out.push({ id: `behind:${today}`, tone: 'plain', text: late.length === 1 ? `A rămas din urmă: ${q(late[0]?.name ?? '')}.` : `Au rămas din urmă ${count(late.length, 'lucru', 'lucruri')}.`, act: { label: 'Le așez', code: 'behind' } });
+  if (late.length) out.push({ id: `behind:${today}`, tone: 'plain', text: late.length === 1 ? `A rămas din urmă: ${q(late[0]?.name ?? '')}.` : `Au rămas din urmă ${count(late.length, 'lucru', 'lucruri')}.`, act: { label: late.length === 1 ? 'Îl așez' : 'Le așez', code: 'behind' } });
   const copied = s.said['copied'] ?? s.born;
   if (copied && between(copied, today) >= 30) out.push({ id: 'copy', tone: 'plain', text: `${s.said['copied'] ? `Ultima copie a datelor e din ${shortDate(copied)}` : 'Nu ai făcut încă nicio copie a datelor'}, iar ele stau doar pe telefonul acesta.`, act: { label: 'Fac o copie', code: 'copy' } });
   for (const h of s.habits) {

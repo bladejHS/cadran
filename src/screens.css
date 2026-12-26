@@ -332,6 +332,7 @@ main.arrive .bars i { animation: rise .5s var(--ease) .18s backwards; }
 .steps .on { background: var(--ink); }
 .question h1 { font-size: 27px; font-weight: 600; line-height: 1.14; letter-spacing: -.012em; text-wrap: balance; }
 .question .lead { margin-top: 8px; }
+.question .lead + .lead { color: var(--ink); }
 .question .brushes { margin-top: 16px; }
 .question .lacquers { margin-top: 20px; }
 .onward { margin-top: 8px; }

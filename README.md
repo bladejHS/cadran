@@ -11,7 +11,8 @@ telefonului și merge fără internet. Datele rămân pe telefon.
 - **Focus** e un cronograf: un tur înseamnă o oră.
 - **Turele** mută tot restul: ora de trezire, somnul, ultima cafea și momentul fiecărui obicei se calculează din tură.
 
-Obiceiurile propuse sunt alese după dovezi. Fiecare are studiul lui, cu link, în `src/logic/catalogue.ts`.
+Obiceiurile propuse sunt alese după dovezi. Fiecare are studiul lui, cu link, în `src/logic/catalogue.ts`; unul singur nu
+are, iar aplicația o spune.
 
 ## Cum e făcută
 
