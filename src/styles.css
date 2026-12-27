@@ -67,7 +67,7 @@ main.leave { position: absolute; left: 0; right: 0; pointer-events: none; animat
 .round:active { transform: scale(.93); }
 .round[disabled] { opacity: .22; }
 .side-acts .round { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--metal) 34%, transparent); }
-.round.glass { color: #fff; background: #0a101a42; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #ffffff2e; }
+.round.glass { color: #fff; background: #0a101a42; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #ffffff2e; }
 
 /* the mark: a dial with one hand */
 .brand { display: inline-flex; align-items: center; gap: 10px; }
@@ -187,7 +187,7 @@ main.arrive .pring .arc { animation: sweep 1s var(--ease) .15s backwards; }
 .pring text { fill: var(--ink); stroke: none; font-size: 21px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
 
 /* ---- the bar with the crown, on the phone */
-.nav { position: fixed; inset: auto 0 0; z-index: 40; height: calc(70px + var(--b)); padding: 0 max(8px, calc(50vw - 250px)) var(--b); display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; background: color-mix(in srgb, var(--page) 84%, transparent); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: inset 0 1px 0 var(--hair); transition: transform .42s var(--ease), opacity .3s; }
+.nav { position: fixed; inset: auto 0 0; z-index: 40; height: calc(70px + var(--b)); padding: 0 max(8px, calc(50vw - 250px)) var(--b); display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center; background: color-mix(in srgb, var(--page) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: inset 0 1px 0 var(--hair); transition: transform .42s var(--ease), opacity .3s; }
 .nav.hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
 .nav a { height: 62px; display: grid; justify-items: center; align-content: center; gap: 4px; padding-top: 3px; font-size: 14.5px; line-height: 1; color: var(--ink-2); transition: color .3s; }
 .nav a svg { width: 24px; height: 24px; transition: color .3s; }
