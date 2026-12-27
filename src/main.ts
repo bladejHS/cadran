@@ -1,102 +1,109 @@
 import './styles.css';
 import './screens.css';
-import { LACQUERS } from './dial/themes.ts';
-import { stage, type Place, type Stage } from './dial/stage.ts';
 import { follow, wakeAt } from './logic/acts.ts';
-import { report } from './logic/coach.ts';
-import { faceOf } from './logic/face.ts';
-import { dayScore } from './logic/habits.ts';
 import { arrange } from './logic/plan.ts';
+import { LACQUERS } from './logic/themes.ts';
 import { add, clamp, clock, isKey, monday } from './logic/time.ts';
 import { act, go, minute, render, setPainter, state, today, ui } from './ui/core.ts';
 import { EASE, el, esc, fold, glide, haptic, patch, still } from './ui/dom.ts';
-import { beat, bindRing, breathNow, digits, focusActs, focusForms, focusHtml, hourNow, isRunning, leftNow } from './ui/focus.ts';
+import { beat, breathNow, digits, focusActs, focusForms, focusHtml, isRunning, leftNow, shareNow } from './ui/focus.ts';
+import { goalActs, goalChanges, goalForms, goalInputs, goalsHtml } from './ui/goals.ts';
+import { guidesHtml } from './ui/guides.ts';
 import { habitActs, habitChanges, habitInputs } from './ui/habitsheet.ts';
 import { habitsHtml } from './ui/habits.ts';
-import { bindHand } from './ui/hand.ts';
+import { homeHtml } from './ui/home.ts';
+import { journalActs, journalChanges, journalHtml, journalInputs } from './ui/journal.ts';
+import { menuHtml } from './ui/menu.ts';
 import { bindPaint, importShifts, monthActs, monthSheet } from './ui/month.ts';
 import { nightActs, nightInputs } from './ui/night.ts';
-import { ICON } from './ui/parts.ts';
+import { noteActs, noteChanges, noteForms, noteInputs, notesHtml } from './ui/notes.ts';
+import { ICON, LOGO } from './ui/parts.ts';
+import { hang, photoActs, photoFiles } from './ui/photos.ts';
 import { bindRail, isDragging, planActs, planHtml, scrollToNow } from './ui/plan.ts';
 import { reviewHtml } from './ui/review.ts';
 import { importBackup, settingActs, settingChanges, settingsHtml } from './ui/settings.ts';
 import { closeSheet, isOpen, paintSheet } from './ui/sheet.ts';
-import { isStart, startActs, startFace, startHtml, startPlace } from './ui/start.ts';
+import { isStart, startActs, startHtml } from './ui/start.ts';
+import { taskActs, tasksHtml } from './ui/tasks.ts';
 import { addSheet, behindSheet, itemSheet, thingActs, thingChanges, thingForms, thingInputs } from './ui/things.ts';
-import { readingHtml, todayActs, todayHtml } from './ui/today.ts';
+import { readingHtml, todayActs } from './ui/today.ts';
+import { toolActs, toolInputs, toolsHtml } from './ui/tools.ts';
 
-const app = el('app'), nav = el('nav'), toastBox = el('toast'), sheet = el('sheet'), canvas = el('dial'), root = document.documentElement;
-let dial: Stage | null = null;
+const app = el('app'), nav = el('nav'), side = el('side'), running = el('running'), toastBox = el('toast'), sheet = el('sheet'), root = document.documentElement;
 
-// ---- the colours of the page are those of the lacquer
+// ---- the colours of the page are those of the theme
 let worn = '';
-function dress(calm = false): void {
-  if (worn === state.dial) return;
-  worn = state.dial;
-  const l = LACQUERS[state.dial];
+function dress(): void {
+  if (worn === state.theme) return;
+  worn = state.theme;
+  const l = LACQUERS[state.theme];
   for (const name of ['page', 'deep', 'mid', 'hi', 'ink', 'metal', 'hand', 'accent', 'night'] as const) root.style.setProperty(`--${name}`, l[name]);
   l.areas.forEach((c, i) => root.style.setProperty(`--a${i}`, c));
   root.classList.toggle('pale', l.pale);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', l.page);
-  dial?.lacquer(l, calm);
 }
-const probe = document.body.appendChild(document.createElement('i'));
-probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:var(--t)';
-const safeTop = () => parseFloat(getComputedStyle(probe).paddingTop) || 0;
 
-// ---- pages, and the place of each one on the dial
-interface Page { place: Place; tab: number; html: () => string }
+// ---- the pages, in the order of the side bar; a page further down comes in from the right
+interface Page { title: string; icon: string; tab: number; html: () => string }
 const PAGES: Record<string, Page> = {
-  azi: { place: 'today', tab: 0, html: () => todayHtml(safeTop(), dial !== null) },
-  plan: { place: 'plan', tab: 1, html: () => planHtml(safeTop()) },
-  obiceiuri: { place: 'habits', tab: 3, html: () => habitsHtml(safeTop()) },
-  focus: { place: 'focus', tab: 4, html: () => focusHtml(safeTop()) },
-  bilant: { place: 'review', tab: 3, html: () => reviewHtml(safeTop()) },
-  setari: { place: 'plan', tab: 0, html: () => settingsHtml(safeTop(), __BUILD__) },
+  acasa: { title: 'Acasă', icon: ICON.home, tab: 0, html: homeHtml },
+  sarcini: { title: 'Sarcini', icon: ICON.tasks, tab: 4, html: tasksHtml },
+  plan: { title: 'Plan', icon: ICON.calendar, tab: 1, html: planHtml },
+  obiceiuri: { title: 'Obiceiuri', icon: ICON.habits, tab: 3, html: habitsHtml },
+  obiective: { title: 'Obiective', icon: ICON.goals, tab: 4, html: goalsHtml },
+  jurnal: { title: 'Jurnal', icon: ICON.journal, tab: 4, html: journalHtml },
+  notite: { title: 'Notițe', icon: ICON.notes, tab: 4, html: notesHtml },
+  focus: { title: 'Focus', icon: ICON.focus, tab: 4, html: focusHtml },
+  unelte: { title: 'Unelte', icon: ICON.tools, tab: 4, html: toolsHtml },
+  ghiduri: { title: 'Ghiduri', icon: ICON.guides, tab: 4, html: guidesHtml },
+  bilant: { title: 'Bilanț', icon: ICON.review, tab: 3, html: reviewHtml },
+  setari: { title: 'Setări', icon: ICON.gear, tab: 4, html: () => settingsHtml(__BUILD__) },
+  meniu: { title: 'Mai mult', icon: ICON.more, tab: 4, html: menuHtml },
 };
-const START: Page = { place: 'today', tab: 0, html: () => startHtml(safeTop()) };
-const DEPTH: Record<Place, number> = { today: 0, plan: 0, habits: 1, focus: 1, review: 1 };
-const route = (): string => { const name = location.hash.slice(2).split('/')[0] ?? ''; return isStart() ? 'start' : name in PAGES ? name : 'azi'; };
+const ORDER = ['start', 'acasa', 'sarcini', 'plan', 'obiceiuri', 'obiective', 'jurnal', 'notite', 'focus', 'unelte', 'ghiduri', 'bilant', 'meniu', 'setari'];
+const SIDE = ['acasa', 'sarcini', 'plan', 'obiceiuri', 'obiective', 'jurnal', 'notite', 'focus', 'unelte', 'ghiduri', 'bilant'];
+/** The old first page, from links kept on the phone, is the new one. */
+const route = (): string => { const name = location.hash.slice(2).split('/')[0] ?? ''; return isStart() ? 'start' : name === 'azi' ? 'acasa' : name in PAGES ? name : 'acasa'; };
 
-let shown = '', standing: Place = 'today', peek: number | null = null;
-const face = () => {
-  const f = faceOf(today(), minute(), state, peek);
-  // in the review the small hand shows the week on the page, not the last seven days
-  dial?.face(shown === 'start' ? startFace(f) : shown === 'bilant' ? { ...f, reserve: report(ui.review, today(), state).share } : f);
-};
-
+let shown = '';
 function paint(): void {
-  const name = route(), page = PAGES[name] ?? START, place = name === 'start' ? startPlace() : page.place, main = app.querySelector<HTMLElement>('main:not(.leave)'), first = !shown, was = standing;
   if (isDragging()) return;
+  const name = route(), main = app.querySelector<HTMLElement>('main:not(.leave)'), first = !shown, was = shown;
   dress();
-  const same = shown === name;
   shown = name;
-  face();
-  if (place !== standing || first) { standing = place; dial?.go(place, first); }
-  if (main && same) glide(main, () => patch(main, page.html()));
+  const html = name === 'start' ? startHtml() : PAGES[name]?.html() ?? '';
+  if (main && was === name) glide(main, () => patch(main, html));
   else {
     const next = document.createElement('main');
-    next.className = first ? '' : `arrive ${place === 'plan' ? 'up' : was === 'plan' ? 'down' : DEPTH[place] >= DEPTH[was] ? 'in' : 'out'}`;
-    next.tabIndex = -1; next.innerHTML = page.html();
+    next.className = first ? '' : `arrive ${ORDER.indexOf(name) >= ORDER.indexOf(was) ? 'in' : 'out'}`;
+    next.tabIndex = -1; next.innerHTML = html;
     if (main) { main.className = 'leave'; main.style.top = `${-scrollY}px`; window.setTimeout(() => main.remove(), still() ? 0 : 180); }
     app.append(next); scrollTo(0, 0);
     document.body.dataset['page'] = name;
+    const title = PAGES[name]?.title;
+    document.title = title && name !== 'acasa' ? `${title}, Cadran` : 'Cadran';
     if (!first) next.focus({ preventScroll: true });
   }
-  if (name === 'focus') dial?.hour(hourNow());
-  bar();
+  bars();
   if (isOpen()) paintSheet();
 }
 
-// ---- the bar with the crown
-function bar(): void {
-  if (!nav.childElementCount) nav.innerHTML = `<a href="#/azi">Azi</a><a href="#/plan">Plan</a><button class="crown" data-act="add" aria-label="Adaugă">${ICON.plus}</button><a href="#/obiceiuri">Obiceiuri</a><a href="#/focus">Focus</a><i class="pin" aria-hidden="true">${ICON.top}</i>`;
-  const tab = PAGES[shown]?.tab ?? 0, on = nav.children[tab], last = nav.children[4];
-  [...nav.children].forEach((x, i) => { x.classList.toggle('on', i === tab); if (i === tab && x instanceof HTMLAnchorElement) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
-  if (on instanceof HTMLElement) nav.style.setProperty('--at', String(on.offsetLeft + on.offsetWidth / 2 - 5.5));
-  if (last) { last.textContent = isRunning() ? `${leftNow()} min` : 'Focus'; last.classList.toggle('live', isRunning()); last.setAttribute('aria-label', isRunning() ? `Cronograful merge, mai sunt ${leftNow()} minute` : 'Focus'); }
-  const away = shown === 'start' || (shown === 'focus' && isRunning());
+// ---- the bar with the crown on the phone, the side bar on a wide screen, and the chronograph that runs meanwhile
+function bars(): void {
+  if (!nav.childElementCount) nav.innerHTML = `<a href="#/acasa">${ICON.home}<span>Acasă</span></a><a href="#/plan">${ICON.calendar}<span>Plan</span></a><button class="crown" data-act="add" aria-label="Adaugă">${ICON.plus}</button><a href="#/obiceiuri">${ICON.habits}<span>Obiceiuri</span></a><a href="#/meniu">${ICON.more}<span>Mai mult</span></a>`;
+  if (!side.childElementCount) side.innerHTML = `<div class="brand">${LOGO}<b>Cadran</b></div><button class="side-add" data-act="add">${ICON.plus}<span>Adaugă</span></button><nav aria-label="Paginile">${SIDE.map((n) => `<a href="#/${n}" data-page="${n}">${PAGES[n]?.icon ?? ''}<span>${PAGES[n]?.title ?? ''}</span></a>`).join('')}</nav><a class="foot" href="#/setari" data-page="setari">${ICON.gear}<span>Setări</span></a>`;
+  const tab = PAGES[shown]?.tab ?? 0, away = shown === 'start';
+  [...nav.children].forEach((x, i) => mark(x, i === tab));
+  for (const x of side.querySelectorAll<HTMLElement>('[data-page]')) mark(x, x.dataset['page'] === shown);
   nav.classList.toggle('hidden', away); nav.inert = away || isOpen();
+  side.classList.toggle('hidden', away); side.inert = away || isOpen();
+  const live = isRunning() && shown !== 'focus' && !away, text = live ? `${leftNow()} min` : '';
+  running.classList.toggle('on', live); running.inert = !live || isOpen();
+  if (running.dataset['is'] !== text) { running.dataset['is'] = text; running.innerHTML = `${ICON.focus}<span>${text}</span>`; running.setAttribute('aria-label', live ? `Cronograful merge, mai sunt ${leftNow()} minute` : 'Focus'); }
+}
+function mark(x: Element, on: boolean): void {
+  x.classList.toggle('on', on);
+  if (on && x instanceof HTMLAnchorElement) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current');
 }
 
 // ---- the line that tells what was done, and takes it back
@@ -132,10 +139,11 @@ function turnPage(by: number, selector: string): void {
 }
 const ACTS: Record<string, Act> = {
   ...todayActs, ...habitActs, ...thingActs, ...planActs, ...monthActs, ...nightActs, ...focusActs, ...settingActs, ...startActs,
-  close() { closeSheet(); bar(); },
-  add() { addSheet(shown === 'plan' ? { day: ui.day } : shown === 'azi' ? { day: today() } : {}); },
+  ...goalActs, ...journalActs, ...noteActs, ...taskActs, ...toolActs, ...photoActs,
+  close() { closeSheet(); bars(); },
+  add() { addSheet(shown === 'plan' ? { day: ui.day } : shown === 'acasa' ? { day: today() } : {}); },
   week(d) { const by = Number(d['by']), to = add(ui.week, by); if (to <= monday(today())) { ui.week = to; haptic(); turnPage(by, '.strings, .letters'); } },
-  'review-by'(d) { const by = Number(d['by']), to = add(ui.review, by); if (to <= monday(today())) { ui.review = to; haptic(); turnPage(by, '.days, .part'); } },
+  'review-by'(d) { const by = Number(d['by']), to = add(ui.review, by); if (to <= monday(today())) { ui.review = to; haptic(); turnPage(by, '.days, .score, .part'); } },
   review(d) { const week = d['week']; if (!isKey(week)) return; ui.review = week; state.said[`review:${week}`] = today(); act(() => {}); go('bilant'); },
   follow(d) {
     const code = d['code'] ?? '', [what, id = '', day] = code.split(':');
@@ -152,29 +160,8 @@ const ACTS: Record<string, Act> = {
     if (!arrange(today(), state, minute()).length) return;
     ui.day = today(); go('plan'); planActs['arrange']?.(d, node, ev);
   },
-  film() { closeSheet(); go('azi'); window.setTimeout(playFilm, 60); },
 };
 
-// ---- the opening film: once a day, and the page comes in when the dial has landed on it
-const FILM = 'cadran:film', date = () => new Date().toDateString();
-function filmIsDue(): boolean {
-  if (!dial || still() || state.opening === 'off' || isRunning() || (shown !== 'azi' && shown !== 'start')) return false;
-  if (state.opening === 'always') return true;
-  try { return localStorage.getItem(FILM) !== date(); } catch { return false; }
-}
-function playFilm(): void {
-  if (!dial || still()) return;
-  try { localStorage.setItem(FILM, date()); } catch { /* no room: it only plays once more */ }
-  root.classList.remove('landed'); root.classList.add('film'); scrollTo(0, 0);
-  dial.film(() => {
-    root.classList.remove('film'); root.classList.add('landed');
-    window.setTimeout(() => root.classList.remove('landed'), 1700);
-    dial?.sweep(1900);
-  });
-}
-for (const name of ['pointerdown', 'keydown'] as const) document.addEventListener(name, () => { if (root.classList.contains('film')) dial?.skip(); });
-
-const whole = () => { const { done, due } = dayScore(today(), state); return due > 0 && done === due; };
 document.addEventListener('click', (ev) => {
   const t = ev.target;
   if (!(t instanceof Element)) return;
@@ -182,48 +169,45 @@ document.addEventListener('click', (ev) => {
   if (head?.parentElement instanceof HTMLDetailsElement) { ev.preventDefault(); fold(head.parentElement); return; }
   const node = t.closest<HTMLElement>('[data-act]');
   if (!node) {
-    // the tab of the page already open leads to its beginning, or in the plan to this very hour
+    // the link of the page already open leads to its beginning, or in the plan to this very hour
     const link = t.closest('a[href^="#/"]');
     if (link && link.getAttribute('href') === `#/${shown}`) { ev.preventDefault(); if (shown === 'plan' && ui.day !== today()) { ui.day = today(); render(); } else if (shown === 'plan' && scrollY < 40) scrollToNow(); else scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }); }
     return;
   }
-  const name = node.dataset['act'] ?? '', before = whole(), fresh = isStart();
+  const name = node.dataset['act'] ?? '', fresh = isStart();
   ACTS[name]?.(node.dataset, node, ev);
-  if ((!before && whole()) || name === 'close-day') { dial?.gleam(); haptic(true); }
-  // the first day opens with the hand running over it and laying everything in its place
-  if (fresh && !isStart()) { dial?.sweep(1900); keepData(); }
+  if (fresh && !isStart()) keepData();
 });
 
 // ---- what is typed, picked and brought from a file
 const CHANGES: Record<string, (d: DOMStringMap, value: string) => void> = {
-  ...habitChanges, ...thingChanges, ...settingChanges,
+  ...habitChanges, ...thingChanges, ...settingChanges, ...goalChanges, ...journalChanges, ...noteChanges,
   woke(_, v) { const [a, b] = v.split(':').map(Number); if (a === undefined || b === undefined || !Number.isFinite(a + b)) return; act(() => wakeAt(today(), clamp(a * 60 + b, 0, 1439), state), `Trezire la ${v}`); },
 };
-const INPUTS: Record<string, (value: string) => void> = { ...habitInputs, ...thingInputs, ...nightInputs };
-const FORMS: Record<string, (form: HTMLFormElement) => void> = { ...thingForms, ...focusForms };
-const FILES: Record<string, (file: File) => Promise<void>> = { shifts: importShifts, backup: importBackup };
+const plainInputs: Record<string, (value: string) => void> = { ...habitInputs, ...thingInputs, ...nightInputs, ...goalInputs, ...noteInputs, ...toolInputs };
+const INPUTS: Record<string, (value: string, d: DOMStringMap) => void> = { ...plainInputs, ...journalInputs };
+const FORMS: Record<string, (form: HTMLFormElement) => void> = { ...thingForms, ...focusForms, ...goalForms, ...noteForms };
+const FILES: Record<string, (file: File) => Promise<void>> = { shifts: importShifts, backup: importBackup, ...photoFiles };
 /** The wheels of an iPhone report every turn: the hour counts once they are put away, or a card would vanish under them. */
 const wheels = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
 let turned: HTMLInputElement | null = null;
-const changed = (x: HTMLInputElement | HTMLSelectElement) => CHANGES[x.dataset['change'] ?? '']?.(x.dataset, x.value);
+const changed = (x: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => CHANGES[x.dataset['change'] ?? '']?.(x.dataset, x.value);
 document.addEventListener('change', (ev) => {
   const x = ev.target;
   if (x instanceof HTMLInputElement && x.dataset['file']) { const file = x.files?.[0]; if (file) void FILES[x.dataset['file']]?.(file).finally(() => { x.value = ''; }); return; }
-  if (!(x instanceof HTMLInputElement || x instanceof HTMLSelectElement) || !x.dataset['change']) return;
+  if (!(x instanceof HTMLInputElement || x instanceof HTMLSelectElement || x instanceof HTMLTextAreaElement) || !x.dataset['change']) return;
   if (wheels && x instanceof HTMLInputElement && (x.type === 'time' || x.type === 'date')) turned = x; else changed(x);
 });
 document.addEventListener('focusout', (ev) => { const x = turned; if (x && ev.target === x) { turned = null; changed(x); } });
-document.addEventListener('input', (ev) => { const x = ev.target; if (x instanceof HTMLInputElement || x instanceof HTMLTextAreaElement) INPUTS[x.dataset['input'] ?? '']?.(x.value); });
+document.addEventListener('input', (ev) => { const x = ev.target; if (x instanceof HTMLInputElement || x instanceof HTMLTextAreaElement) INPUTS[x.dataset['input'] ?? '']?.(x.value, x.dataset); });
 document.addEventListener('submit', (ev) => { ev.preventDefault(); const form = ev.target; if (form instanceof HTMLFormElement) FORMS[form.dataset['form'] ?? '']?.(form); });
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape' && isOpen()) { closeSheet(); bar(); }
+  if (ev.key === 'Escape' && isOpen()) { closeSheet(); bars(); }
   if (ev.key === 'Enter' && ev.target instanceof HTMLInputElement && !ev.target.form) ev.target.blur();
 });
 
-// ---- the finger on the instruments
-bindHand(app, (m) => { peek = m; face(); const r = document.getElementById('reading'); if (r) patch(r, readingHtml(m ?? minute(), m === null)); });
+// ---- the finger on the plan and on the month
 bindRail(app);
-bindRing(app, () => { dial?.hour(hourNow()); tell(); });
 bindPaint(sheet); bindPaint(app);
 
 // ---- the time that goes by
@@ -233,7 +217,9 @@ function pulse(): void {
   if (k !== day) { if (ui.day <= day) ui.day = k; ui.week = ui.review = monday(k); day = k; render(); return; }
   if (m === seen) return;
   seen = m;
-  if (shown === 'azi' || shown === 'plan') render(); else { face(); bar(); }
+  // what changes by the minute: the page with the day on it, and the reading of the moment
+  if (shown === 'acasa' || shown === 'plan') render();
+  else { const r = document.getElementById('reading'); if (r) patch(r, readingHtml(m)); bars(); }
 }
 window.setInterval(pulse, 5000);
 /** The digits of the chronograph, changed only when they read differently. */
@@ -244,20 +230,20 @@ function tell(): void {
 /** True when the chronograph has just come to its end; on another page it is said in words. */
 function rang(): boolean {
   if (!beat()) return false;
-  dial?.gleam();
   if (shown !== 'focus') toast('Timpul s-a terminat.', null);
+  bars();
   return true;
 }
 window.setInterval(() => {
   if (!isRunning() || rang()) return;
-  if (shown === 'focus') { dial?.hour(hourNow()); tell(); }
+  if (shown === 'focus') { tell(); app.querySelector<HTMLElement>('main:not(.leave) .timer')?.style.setProperty('--p', shareNow().toFixed(4)); }
+  else if (running.dataset['is'] !== `${leftNow()} min`) bars();
   const b = shown === 'focus' ? breathNow() : null, lung = document.getElementById('lung');
-  if (b && lung) { lung.style.transform = `scale(${(0.62 + b.size * 0.38).toFixed(3)})`; const word = lung.previousElementSibling; if (word && word.textContent !== b.word) { word.textContent = b.word; haptic(); } }
+  if (b && lung) { lung.style.transform = `scale(${(0.62 + b.size * 0.38).toFixed(3)})`; const word = lung.parentElement?.querySelector('.face span'); if (word && word.textContent !== b.word) { word.textContent = b.word; haptic(); } }
 }, 200);
 
 addEventListener('hashchange', () => { haptic(); if (isOpen()) closeSheet(); render(); });
 addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 24), { passive: true });
-addEventListener('resize', () => { dial?.resize(); render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || rang()) return; pulse(); render(); });
 // The first painting of a page waits for the graphics card to learn its shadows and gradients: half a second for the
 // pearls of the habits. Each page is painted once, unseen, while nothing happens, so that the visit itself does not wait.
@@ -267,14 +253,15 @@ function rehearse(): void {
   box.className = 'rehearsal'; box.inert = true; box.setAttribute('aria-hidden', 'true');
   let down = 0;
   const next = () => {
-    if (root.classList.contains('film') || isOpen() || isDragging()) { window.setTimeout(() => later(next), 600); return; }
+    if (isOpen() || isDragging()) { window.setTimeout(() => later(next), 600); return; }
     const sheet = box.firstElementChild;
     // a long page is painted one screen at a time, all the way down
     if (sheet instanceof HTMLElement && (down += innerHeight) < Math.min(sheet.offsetHeight, innerHeight * 6)) sheet.style.transform = `translateY(${-down}px)`;
     else {
       const name = names.shift(), page = name === undefined ? undefined : PAGES[name];
       if (!page) { box.remove(); return; }
-      box.innerHTML = `<main>${page.html()}</main>`; down = 0;
+      // the ids belong to the page on show, and the pictures in the sky to the hero
+      box.innerHTML = `<main>${page.html().replace(/ id="[^"]*"/g, '').replace(/url\(#[^)]*\)/g, 'none')}</main>`; down = 0;
       if (!box.isConnected) document.body.append(box);
     }
     requestAnimationFrame(() => requestAnimationFrame(() => later(next)));
@@ -286,19 +273,10 @@ function rehearse(): void {
 function keepData(): void { if ('storage' in navigator) void navigator.storage.persist().catch(() => false); }
 
 setPainter(paint, toast, () => toast('Nu mai e loc pe telefon. Fă o copie din Setări.', null));
-// the numerals of the dial are printed once, so their letters are waited for; but on a bad line they may never come
-let waited = false;
-const letters = Promise.allSettled(['340', '430'].map((w) => document.fonts.load(`${w} 60px Spartan`, '0123456789'))).then(() => { if (waited) dial?.reprint(); });
-await Promise.race([letters, new Promise((go) => { window.setTimeout(go, 2500); })]);
-waited = true;
-if (canvas instanceof HTMLCanvasElement) dial = stage(canvas, LACQUERS[state.dial], safeTop);
-root.classList.toggle('flat', !dial);
-if (import.meta.env.DEV) Object.assign(window, { dial });
-dress(true);
+hang();
+dress();
 if (isRunning() && !location.hash) location.replace('#/focus');
-face(); dial?.resize();
 render();
-if (filmIsDue()) playFilm();
 if (state.born) keepData();
 if (!isStart()) rehearse();
 

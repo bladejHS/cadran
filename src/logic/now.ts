@@ -1,4 +1,4 @@
-/* What the dial says about a minute: what is on, how long it lasts, and what would fit in the time that is free. */
+/* What the first page says about a minute: what is on, how long it lasts, and what would fit in the time that is free. */
 import { asks, goalOn, kept, look, markOf } from './habits.ts';
 import { likely, slots, topsOf, waiting, type Slot } from './plan.ts';
 import { hourOf, shapeOf } from './rhythm.ts';

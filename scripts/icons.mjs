@@ -1,4 +1,4 @@
-// Makes the app icons out of the two pictures in design/ (see design/icon.html) and the launch images of the iPhones.
+// Makes the app icons out of the two pictures in design/ and the launch images of the iPhones.
 // node scripts/icons.mjs prints the <link> lines of the launch images, to be kept in index.html.
 import { mkdirSync } from 'node:fs';
 import sharp from 'sharp';
@@ -11,7 +11,7 @@ await icon('icon', 180, 'apple-touch-icon.png');
 await icon('icon', 32, 'favicon-32.png');
 
 // Without its own launch image an iPhone shows a white page before the first paint. The plain colour of the page runs
-// straight into the opening film.
+// straight into the first page.
 const PHONES = [[440, 956, 3], [430, 932, 3], [428, 926, 3], [420, 912, 3], [414, 896, 3], [414, 896, 2], [414, 736, 3], [402, 874, 3], [393, 852, 3], [390, 844, 3], [375, 812, 3], [375, 667, 2], [320, 568, 2]];
 mkdirSync('public/start', { recursive: true });
 for (const [w, h, d] of PHONES) {

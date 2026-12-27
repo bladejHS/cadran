@@ -1,13 +1,12 @@
-/* The plan: seven small dials, and the ring of the chosen day unrolled, where things are laid down and dragged. */
+/* The plan: the week as a strip of days, and the chosen day as a track of hours, where things are laid down and dragged. */
 import { place } from '../logic/acts.ts';
 import { arrange, clashes, freeMinutes, gaps, lanes, slots, waiting, type Slot } from '../logic/plan.ts';
 import { shapeOf } from '../logic/rhythm.ts';
 import { reaches } from '../logic/rota.ts';
 import { add, between, clamp, clock, DAY, DAY_LETTERS, dateOf, longDate, monthName, near, span, upper, weekday, weekFrom, type DayKey } from '../logic/time.ts';
-import { spotOf } from '../dial/stage.ts';
 import { act, minute, render, state, today, toast, ui } from './core.ts';
 import { EASE, esc, haptic, still } from './dom.ts';
-import { dayNumber, enamel, ICON, ringOf } from './parts.ts';
+import { dayNumber, enamel, head, ICON } from './parts.ts';
 import { badge } from './month.ts';
 import { slotRow } from './today.ts';
 import { addSheet, itemSheet } from './things.ts';
@@ -16,11 +15,11 @@ import { addSheet, itemSheet } from './things.ts';
 const PX = 1.06;
 
 function strip(): string {
-  const now = today(), m = minute(), week = weekFrom(ui.day);
-  return `<div class="week" id="strip">${week.map((k, i) => {
-    const on = k === ui.day, shift = shapeOf(k, state).shift, n = slots(k, state).length;
+  const now = today(), week = weekFrom(ui.day);
+  return `<div class="strip" id="strip">${week.map((k, i) => {
+    const on = k === ui.day, shift = shapeOf(k, state).shift, all = slots(k, state), n = all.length, left = all.filter((x) => !x.done).length;
     const said = `${longDate(k)}${shift ? `, ${shift.name}` : ''}${n ? `, ${n} în plan` : ''}`;
-    return `<button class="${on ? 'on' : ''}${k === now ? ' now' : ''}${k < now ? ' gone' : ''}" data-act="day" data-day="${k}" aria-pressed="${on}" aria-label="${esc(said)}"><em>${DAY_LETTERS[i]}</em>${ringOf(k, k === now ? m : k < now ? DAY * 2 : 0, state, `<text x="50" y="52">${dayNumber(k)}</text>`)}${state.shiftWork ? badge(k) : ''}</button>`;
+    return `<button class="${on ? 'on' : ''}${k === now ? ' now' : ''}${k < now ? ' gone' : ''}" data-act="day" data-day="${k}" aria-pressed="${on}" aria-label="${esc(said)}"><em>${DAY_LETTERS[i]}</em><b>${dayNumber(k)}</b>${state.shiftWork ? badge(k) : ''}<i class="dots">${Array.from({ length: Math.min(3, n) }, (_, j) => `<i class="${j < n - left ? 'done' : ''}"></i>`).join('')}</i></button>`;
   }).join('')}</div>`;
 }
 
@@ -50,17 +49,18 @@ function rail(k: DayKey): string {
   return `<div class="rail" id="rail" data-from="${r.from}" style="height:${((r.to - r.from) * PX + 2).toFixed(0)}px"><div class="hours" aria-hidden="true">${hours}</div><div class="track" data-act="spot">${sleep(d.slept.from, d.wake)}${sleep(d.bed, DAY * 3)}${d.nap ? `<div class="sleep nap" style="top:${top(d.nap.from, r)};height:${((d.nap.to - d.nap.from) * PX).toFixed(1)}px"><span>Pui de somn</span></div>` : ''}${shift}${free}${slabs}${shades}${line}</div></div>`;
 }
 
-export function planHtml(safeTop: number): string {
-  const k = ui.day, now = today(), m = minute(), spot = spotOf('plan', safeTop), d = shapeOf(k, state), loose = slots(k, state).filter((x) => x.at === null), wait = waiting(state), room = freeMinutes(k, state, k === now ? m : 0);
+export function planHtml(): string {
+  const k = ui.day, now = today(), m = minute(), d = shapeOf(k, state), loose = slots(k, state).filter((x) => x.at === null), wait = waiting(state), room = freeMinutes(k, state, k === now ? m : 0);
   const year = dateOf(k).getFullYear() === dateOf(now).getFullYear() ? '' : ` ${dateOf(k).getFullYear()}`, open = loose.filter((x) => !x.done), hit = k >= now ? clashes(k, state)[0] : undefined;
   const status = [d.shift ? `${d.shift.name}, ${clock(d.shift.from)}–${clock(d.shift.to)}` : state.shiftWork ? (reaches(k, state) ? 'Zi liberă' : 'Nicio tură pusă') : '', k >= now && room >= 15 ? `${d.shift || state.shiftWork ? 'ai' : 'Ai'} ${span(room)} libere` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join(', ');
-  return `<section class="stage" style="height:${spot.height.toFixed(0)}px"><header class="top"><h1>${upper(monthName(k))}${year}</h1><button class="round" data-act="month" aria-label="Luna și turele">${ICON.calendar}</button></header>${strip()}</section>
-<section class="block tight"><header class="dayname"><div><h2>${upper(near(k, now) === longDate(k) ? longDate(k) : between(now, k) >= -1 && between(now, k) <= 2 ? near(k, now) : longDate(k))}</h2>${status ? `<p>${status}</p>` : ''}</div>${k === now ? '' : `<button class="pill" data-act="day" data-day="${now}">Azi</button>`}</header>
+  return `${head(`${upper(monthName(k))}${year}`, '', `<button class="round" data-act="plan-week" data-by="-1" aria-label="Săptămâna dinainte">${ICON.left}</button><button class="round" data-act="plan-week" data-by="1" aria-label="Săptămâna următoare">${ICON.right}</button><button class="round" data-act="month" aria-label="Luna și turele">${ICON.calendar}</button>`)}
+<section class="panel" data-key="week">${strip()}</section>
+<section class="panel day-panel" data-key="day"><header class="dayname"><div><h2>${upper(near(k, now) === longDate(k) ? longDate(k) : between(now, k) >= -1 && between(now, k) <= 2 ? near(k, now) : longDate(k))}</h2>${status ? `<p>${status}</p>` : ''}</div>${k === now ? '' : `<button class="pill" data-act="day" data-day="${now}">Azi</button>`}</header>
 ${hit ? `<section class="note warn" data-key="clash"><p>„${esc(hit.slot.item.name)}” ${hit.why === 'shift' ? 'cade în tură' : 'cade în somn'}.${hit.at === null ? ' În ziua asta nu mai încape.' : ''}</p><div class="acts">${hit.at === null ? '' : `<button class="pill full" data-act="follow" data-id="clash:${hit.slot.key}" data-code="place:${hit.slot.item.id}:${k}:${hit.at}">Îl mut la ${clock(hit.at)}</button>`}<button class="quiet" data-act="item" data-id="${hit.slot.item.id}" data-day="${k}">Îl deschid</button></div></section>` : ''}
 ${loose.length ? `<div class="loose" data-key="loose"><h3>Fără oră</h3><ul class="rows">${loose.map((x) => slotRow(x)).join('')}</ul></div>` : ''}
 ${ui.ghosts.length ? `<div class="offer" data-key="offer"><p>Așa ar încăpea. Le pun?</p><div class="acts"><button class="pill full" data-act="accept">Le pun așa</button><button class="quiet" data-act="refuse">Nu</button></div></div>` : open.length && k >= now ? `<button class="wide soft" data-key="arrange" data-act="arrange">Așază-mi ziua</button>` : ''}
 ${rail(k)}</section>
-${wait.length ? `<section class="block" data-key="waiting"><header><h2>În așteptare</h2><p>${wait.length}</p></header><ul class="rows">${wait.map((i) => `<li class="row" data-key="i:${i.id}@wait"><button class="line" data-act="item" data-id="${i.id}"><span><b>${esc(i.name)}</b><small>${span(i.long)}${i.resume ? `, ai rămas la: ${esc(i.resume)}` : ''}</small></span></button><button class="pill" data-act="bring" data-id="${i.id}">${k === now ? 'Pune azi' : k === add(now, 1) ? 'Pune mâine' : `Pune ${DAY_LETTERS[weekday(k)]}`}</button></li>`).join('')}</ul></section>` : ''}`;
+${wait.length ? `<section class="panel" data-key="waiting"><header class="ph"><h2>În așteptare</h2><p>${wait.length}</p></header><ul class="rows">${wait.map((i) => `<li class="row" data-key="i:${i.id}@wait"><button class="line" data-act="item" data-id="${i.id}"><span><b>${esc(i.name)}</b><small>${span(i.long)}${i.resume ? `, ai rămas la: ${esc(i.resume)}` : ''}</small></span></button><button class="pill" data-act="bring" data-id="${i.id}">${k === now ? 'Pune azi' : k === add(now, 1) ? 'Pune mâine' : `Pune ${DAY_LETTERS[weekday(k)]}`}</button></li>`).join('')}</ul></section>` : ''}`;
 }
 
 /** The strip slides out on one side and comes in from the other. */
@@ -72,6 +72,7 @@ function turnWeek(by: number): void {
 }
 
 export const planActs: Record<string, (d: DOMStringMap, node: HTMLElement, ev: MouseEvent) => void> = {
+  'plan-week'(d) { haptic(); turnWeek(Number(d['by']) < 0 ? -1 : 1); },
   day(d) { const k = d['day']; if (k) { ui.day = k; ui.ghosts = []; haptic(); render(); } },
   arrange() {
     const k = ui.day, found = arrange(k, state, k === today() ? minute() : null);

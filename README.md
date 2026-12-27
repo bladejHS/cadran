@@ -1,18 +1,28 @@
 # Cadran
 
-Obiceiuri, plan și concentrare pe un singur cadran de 24 de ore. O aplicație web care se pune pe ecranul principal al
-telefonului și merge fără internet. Datele rămân pe telefon.
+Un panou pentru ziua ta: sarcini, obiceiuri, obiective, jurnal, notițe și concentrare, așezate după somn și după ture. O
+aplicație web care se pune pe ecranul principal al telefonului și merge fără internet. Datele rămân pe telefon.
 
-## Cum e gândită
+## Ce are
 
-- **Azi** e cadranul întreg: arcurile sunt planul, mărgelele sunt obiceiurile, porțiunea cu stele e somnul.
-- **Plan** e același inel, desfășurat pe ore. Lucrurile se trag cu degetul, iar ziua se poate așeza singură.
-- **Obiceiuri** arată săptămâna ca un șir de perle și jumătatea de an în pătrate.
-- **Focus** e un cronograf: un tur înseamnă o oră.
+- **Acasă** strânge ziua într-un singur loc: cerul de acum sau poza ta, ce încape până la următorul lucru, patru cifre
+  (sarcini, obiceiuri, obiective, focus), lista de azi, obiceiurile săptămânii, obiectivele, inelele săptămânii,
+  jurnalul, notițele, luna, câteva unelte și ideea zilei.
+- **Plan** arată săptămâna ca o fâșie de zile și ziua pe ore. Lucrurile se trag cu degetul, iar ziua se poate așeza singură.
+- **Sarcini** pe zile sau în cele patru cutii Urgent și important.
+- **Obiceiuri**: săptămâna ca un șir de perle, treapta pe care a ajuns fiecare obicei și jumătatea de an în pătrate.
+- **Obiective**: 18 gata împărțite în pași sau unul al tău, cu un număr de urmărit, ritmul față de dată, planuri
+  dacă–atunci și WOOP.
+- **Ghiduri**: 12 drumuri pe trepte, fiecare cu semnul după care știi că e timpul pentru treapta următoare.
+- **Unelte**: 14 metode scurte, de la respirație și „Golește-ți mintea” la bilanțul săptămânii.
+- **Jurnal** cu starea și energia zilei și o întrebare pe zi; **Notițe** cu căutare.
+- **Focus** e un cronograf pentru un singur lucru.
 - **Turele** mută tot restul: ora de trezire, somnul, ultima cafea și momentul fiecărui obicei se calculează din tură.
 
-Obiceiurile propuse sunt alese după dovezi. Fiecare are studiul lui, cu link, în `src/logic/catalogue.ts`; unul singur nu
-are, iar aplicația o spune.
+Are patru teme și două locuri pentru pozele tale, care nu pleacă de pe telefon.
+
+Obiceiurile, obiectivele, ghidurile și uneltele sunt alese după dovezi. Fiecare are studiul lui, cu link, în `src/logic`
+(`catalogue.ts`, `goalbook.ts`, `guides.ts`, `tips.ts`); un singur obicei nu are, iar aplicația o spune.
 
 ## Cum e făcută
 
@@ -21,9 +31,8 @@ TypeScript fără framework, construit cu Vite.
 | Unde | Ce |
 |---|---|
 | `src/logic` | regulile, fără nimic din ecran, cu teste |
-| `src/dial` | cadranul desenat în WebGL2: `glsl.ts` cadranul, `movement.ts` filmul de deschidere, `stage.ts` camera |
 | `src/ui` | paginile și fișele |
-| `design` | icoana, desenată de același shader ca și cadranul |
+| `design` | icoana aplicației |
 
 ```
 npm install

@@ -3,6 +3,7 @@ import { begin, end, pause, resume, setGoal, setSpecial, setValue, tick } from '
 import { CATALOGUE, LEFT_OUT, PROOFS, seedOf, told, type Seed } from '../logic/catalogue.ts';
 import { alive, asks, goalOn, isEasy, isPaused, kept, lately, look, markOf, rate, streak, strengths } from '../logic/habits.ts';
 import { hourOf, shapeOf } from '../logic/rhythm.ts';
+import { STAGES, standing } from '../logic/stages.ts';
 import { newId } from '../logic/store.ts';
 import { add, clamp, clock, DAY_LETTERS, DAYS, isKey, longDate, monday, near, num, span, upper, type DayKey } from '../logic/time.ts';
 import { AREAS, isArea, MOMENTS, type Area, type Habit, type Kind, type Moment, type Rhythm } from '../logic/types.ts';
@@ -41,6 +42,12 @@ function past(h: Habit, now: DayKey): string {
   }).join('')}</div>`;
 }
 
+/** The four steps, the one it stands on, what to do there and what brings the next. */
+function stageHtml(h: Habit, now: DayKey): string {
+  const s = standing(h, now, state);
+  return `<section class="part"><h3>Treapta: ${STAGES[s.at]}</h3><ol class="stage-line" aria-label="Treptele unui obicei">${STAGES.map((name, i) => `<li class="${i < s.at ? 'was' : i === s.at ? 'on' : ''}"${i === s.at ? ' aria-current="step"' : ''}><i></i><span>${name}</span></li>`).join('')}</ol><p class="${s.back ? 'lead warn' : 'lead'}">${esc(s.now)}</p><p class="hint">${esc(s.next)} <button class="link" data-act="guide" data-id="obicei">Ghidul obiceiurilor</button></p></section>`;
+}
+
 function habitHtml(id: string, day: DayKey): string {
   const h = state.habits.find((x) => x.id === id), now = today();
   if (!h) return '<h2>Obiceiul nu mai e în listă</h2>';
@@ -53,7 +60,7 @@ function habitHtml(id: string, day: DayKey): string {
   const figures = `<div class="figures"><div><b>${num(run.now)}</b><span>${run.weeks ? (run.now === 1 ? 'săptămână' : 'săptămâni') : run.now === 1 ? 'zi' : 'zile'} la rând</span></div><div><b>${num(run.best)}</b><span>cel mai lung șir</span></div><div><b>${month.due ? Math.round((month.done / month.due) * 100) : 0}%</b><span>în 30 de zile</span></div></div>`;
   const firmness = lately(h, now, 3, state).length < 3 ? '' : `<section class="part"><h3>Cât de format e: ${firm}%</h3>${curve(line)}<p class="hint">Un obicei se formează în vreo două luni, cu diferențe mari de la om la om. O zi ratată coboară linia doar puțin. <a class="source" href="https://pubmed.ncbi.nlm.nih.gov/39685110/" target="_blank" rel="noopener">Singh și colab., 2024</a></p></section>`;
   const why = seed ? `<section class="part"><h3>De ce merită</h3><p>${esc(seed.why)}</p>${proof(seed)}${source(seed)}</section><section class="part"><h3>Cum îl faci mai ușor</h3><ul class="notes">${seed.how.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '';
-  return `${head}${now1}${figures}${firmness}<section class="part"><h3>Ultimele cinci săptămâni</h3>${past(h, now)}</section>${why}<details class="part fold"><summary><h3>Schimbă</h3>${ICON.down}</summary>${editHtml(h, hourOf(h, shape))}</details>`;
+  return `${head}${now1}${figures}${h.until || off ? '' : stageHtml(h, now)}${firmness}<section class="part"><h3>Ultimele cinci săptămâni</h3>${past(h, now)}</section>${why}<details class="part fold"><summary><h3>Schimbă</h3>${ICON.down}</summary>${editHtml(h, hourOf(h, shape))}</details>`;
 }
 export const habitSheet = (id: string, day: DayKey = today()) => openSheet(() => habitHtml(id, day));
 

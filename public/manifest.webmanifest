@@ -1,7 +1,7 @@
 {
   "name": "Cadran",
   "short_name": "Cadran",
-  "description": "Obiceiuri, plan și concentrare pe un singur cadran de 24 de ore.",
+  "description": "Obiceiuri, plan, obiective, jurnal și concentrare într-un singur panou, așezat după somn și ture.",
   "lang": "ro",
   "id": "/cadran/",
   "start_url": "./",

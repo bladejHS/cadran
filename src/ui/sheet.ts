@@ -4,7 +4,7 @@ import { dragSheet, el, glide, patch, still } from './dom.ts';
 const box = el('sheet');
 interface View { draw: () => string; closed?: () => void }
 let view: View | null = null, opener: HTMLElement | null = null;
-const under = () => [document.getElementById('app'), document.getElementById('nav')];
+const under = () => ['app', 'nav', 'side', 'running'].map((id) => document.getElementById(id));
 
 export const isOpen = () => view !== null;
 export function openSheet(draw: () => string, options: { closed?: () => void; focus?: string } = {}): void {

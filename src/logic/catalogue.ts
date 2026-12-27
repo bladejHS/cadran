@@ -17,7 +17,7 @@ export interface Seed {
   line: string; why: string; proof: Proof; source: string; link: string; how: string[];
   aims: Aim[];
   /** Where the app can tick it by itself. */
-  self?: 'wake' | 'focus' | 'close' | 'breath';
+  self?: 'wake' | 'focus' | 'close' | 'breath' | 'journal';
   /** What is said differently to someone who works in shifts. */
   duty?: Partial<Pick<Seed, 'line' | 'why' | 'how'>>;
 }
@@ -55,7 +55,7 @@ export const CATALOGUE: Seed[] = [
     line: 'Două minute seara: ce a fost bine și cele trei lucruri de mâine.',
     why: 'Tinerii care și-au scris înainte de culcare ce au de făcut au adormit cu vreo nouă minute mai repede decât cei care au scris ce terminaseră. Cu cât lista era mai precisă, cu atât mai repede.',
     proof: 1, source: 'Scullin și colab., Journal of Experimental Psychology: General, 2018', link: 'https://pubmed.ncbi.nlm.nih.gov/29058942/',
-    how: ['Apeși pe luna din cadran sau pe rândul de seară.', 'Ce alegi pentru mâine te așteaptă dimineața pe prima pagină.'], aims: ['timp', 'liniste', 'minte'],
+    how: ['Apeși pe „Închide ziua” de pe prima pagină sau pe rândul de seară.', 'Ce alegi pentru mâine te așteaptă dimineața pe prima pagină.'], aims: ['timp', 'liniste', 'minte'],
   },
   {
     id: 'antrenament', name: 'Antrenament', area: 1, kind: 'check', start: 1, small: 'Zece minute, o serie din fiecare', cue: 'Cu geanta pregătită de seara', moment: 'afternoon', rhythm: { type: 'week', times: 3 },
@@ -99,7 +99,7 @@ export const CATALOGUE: Seed[] = [
     line: 'Cinci minute: două inspirații scurte, un expir lung.',
     why: '111 oameni au exersat cinci minute pe zi, o lună. Respirația cu expirul lung le-a îmbunătățit starea mai mult decât meditația de aceeași durată.',
     proof: 2, source: 'Balban și colab., Cell Reports Medicine, 2023', link: 'https://pubmed.ncbi.nlm.nih.gov/36630953/',
-    how: ['Inspiri pe nas, mai tragi puțin aer deasupra, apoi dai aerul afară încet, pe gură.', 'Aplicația îți ține ritmul pe cadran.'], aims: ['liniste'],
+    how: ['Inspiri pe nas, mai tragi puțin aer deasupra, apoi dai aerul afară încet, pe gură.', 'Aplicația îți ține ritmul pe ecran, cu un cerc care crește și scade.'], aims: ['liniste'],
   },
   {
     id: 'oameni', name: 'Un om drag', area: 3, kind: 'check', start: 1, small: 'Un mesaj în care întrebi ceva anume', cue: 'În drum spre casă', moment: 'evening', rhythm: { type: 'week', times: 3 },
@@ -154,7 +154,7 @@ export const CATALOGUE: Seed[] = [
     id: 'alcool', name: 'Fără alcool', area: 1, kind: 'check', start: 1, small: 'Un singur pahar', cue: 'Când comanzi, cere întâi apă', moment: 'evening', rhythm: DAILY, avoid: true,
     line: 'O bifă pentru fiecare zi fără.',
     why: 'Organizația Mondială a Sănătății spune că nu există o cantitate fără risc: riscul începe de la prima băutură și crește cu fiecare.',
-    proof: 3, source: 'OMS Europa, 2023', link: 'https://pubmed.ncbi.nlm.nih.gov/36603913/',
+    proof: 3, source: 'Anderson și colab. (OMS Europa), The Lancet Public Health, 2023', link: 'https://pubmed.ncbi.nlm.nih.gov/36603913/',
     how: ['Hotărăște înainte să ieși, nu la masă.'], aims: ['energie', 'corp'],
   },
   {
@@ -184,6 +184,64 @@ export const CATALOGUE: Seed[] = [
     why: 'Nu am găsit dovezi bune că îți schimbă sănătatea. E aici pentru că zece minute pe zi te scapă de o sâmbătă de curățenie.',
     proof: 0, source: '', link: '', how: ['Începi mereu cu aceeași cameră.'], aims: ['timp'],
   },
+  {
+    id: 'culcare', name: 'Culcare la ora ta', area: 5, kind: 'check', start: 1, small: 'În pat cu cel mult o oră după ora ta', cue: 'Când sună alarma de culcare', moment: 'bed', rhythm: DAILY,
+    line: 'Te culci la ora din care ies cel puțin șapte ore de somn.',
+    why: 'Medicii de somn din Statele Unite au trecut prin studiile despre durata somnului și au ajuns la aceeași concluzie: un adult are nevoie de cel puțin șapte ore pe noapte, în mod regulat. Mai puțin, pe termen lung, merge împreună cu kilograme în plus, diabet, tensiune mare și mai multe greșeli.',
+    proof: 2, source: 'Watson și colab., Journal of Clinical Sleep Medicine, 2015', link: 'https://doi.org/10.5664/jcsm.4758',
+    how: ['Ora de culcare o calculează aplicația din ora de trezire și din cât vrei să dormi.', 'Pune o alarmă de culcare, nu doar una de trezire.'], aims: ['energie', 'corp'],
+    duty: { line: 'Ora iese din tură și se mută singură cu ea.', how: ['Aplicația îți dă ora de culcare după fiecare tură.', 'După noapte, somnul de zi se numără și el: camera întunecată, telefonul pe mut.'] },
+  },
+  {
+    id: 'seara', name: 'Lumini slabe seara', area: 5, kind: 'check', start: 1, small: 'Doar veioza în ultima jumătate de oră', cue: 'Când se face întuneric afară', moment: 'evening', ahead: 120, rhythm: DAILY,
+    line: 'În ultimele două ore înainte de somn, lumini mici și calde.',
+    why: 'La 55 de oameni, lumina obișnuită dintr-o casă, aprinsă seara, a încetinit hormonul care pregătește somnul. Unii au fost de peste 50 de ori mai sensibili decât alții.',
+    proof: 1, source: 'Phillips și colab., PNAS, 2019', link: 'https://doi.org/10.1073/pnas.1901824116',
+    how: ['Stinge plafoniera și lasă o veioză.', 'Pe telefon, luminozitatea mică și culorile calde de seară.'], aims: ['energie', 'liniste'],
+    duty: { how: ['Stinge plafoniera și lasă o veioză.', 'Înaintea somnului de după noapte, aceeași regulă: draperiile trase și lumina mică.'] },
+  },
+  {
+    id: 'meditatie', name: 'Meditație', area: 4, kind: 'time', unit: 'min', start: 5, step: 5, top: 20, small: 'Un minut cu ochii închiși, atent la respirație', cue: 'După ce te speli pe dinți dimineața', moment: 'morning', rhythm: DAILY,
+    line: 'Câteva minute în care doar observi respirația și gândurile.',
+    why: 'În 47 de studii cu 3.515 oameni, programele de meditație au scăzut anxietatea, tristețea și durerea, cu un efect mic spre mediu. Pentru atenție și somn nu s-a văzut un efect clar.',
+    proof: 3, source: 'Goyal și colab., JAMA Internal Medicine, 2014', link: 'https://doi.org/10.1001/jamainternmed.2013.13018',
+    how: ['Stai drept, pe un scaun, cu ochii închiși.', 'Când mintea pleacă, o aduci înapoi la respirație, fără să te cerți.', 'Pornești cronograful de pe rând, iar minutele se adună singure.'], aims: ['liniste', 'minte'],
+  },
+  {
+    id: 'scris', name: 'Scris despre ce te apasă', area: 4, kind: 'check', start: 1, small: 'Trei rânduri despre ziua de azi', cue: 'După ce închizi ziua', moment: 'bed', rhythm: { type: 'week', times: 3 }, self: 'journal',
+    line: 'Un sfert de oră în jurnal, despre ce gândești și simți cu adevărat.',
+    why: 'În 146 de experimente, oamenii puși să scrie despre gândurile și trăirile lor au stat ceva mai bine cu sănătatea, și cu cea psihică, și cu cea fizică. Efectul a fost mic, dar a apărut din nou și din nou.',
+    proof: 3, source: 'Frattaroli, Psychological Bulletin, 2006', link: 'https://doi.org/10.1037/0033-2909.132.6.823',
+    how: ['Scrii în pagina Jurnal; bifa se pune singură după câteva rânduri.', 'Nu contează cum scrii. Nimeni altcineva nu citește.'], aims: ['liniste', 'minte'],
+  },
+  {
+    id: 'mesaje', name: 'Mesajele de trei ori pe zi', area: 0, kind: 'check', start: 1, small: 'Fără mesaje în prima oră de lucru', cue: 'La început, la mijloc și la sfârșitul zilei de lucru', moment: 'morning', rhythm: DAILY,
+    line: 'Le citești la ore alese, nu de fiecare dată când sună.',
+    why: 'Timp de o săptămână, 124 de adulți și-au citit e-mailul de trei ori pe zi, apoi oricât au vrut. În săptămâna cu trei verificări au simțit mai puțin stres.',
+    proof: 1, source: 'Kushlev și Dunn, Computers in Human Behavior, 2015', link: 'https://doi.org/10.1016/j.chb.2014.11.005',
+    how: ['Oprește notificările de la e-mail și de la grupuri.', 'Alege trei ore fixe în care le citești pe toate.'], aims: ['liniste', 'timp'],
+  },
+  {
+    id: 'saptamana', name: 'Planul săptămânii', area: 0, kind: 'check', start: 1, small: 'Alegi doar cele trei lucruri ale săptămânii', cue: 'Duminică seara, după cină', moment: 'evening', rhythm: { type: 'days', days: [6] },
+    line: 'Un sfert de oră: te uiți la săptămâna trecută și o așezi pe următoarea.',
+    why: 'În 138 de studii cu aproape 20.000 de oameni, cei care și-au urmărit progresul au ajuns mai des la ce și-au propus. Efectul a fost mai mare când progresul era scris undeva.',
+    proof: 3, source: 'Harkin și colab., Psychological Bulletin, 2016', link: 'https://doi.org/10.1037/bul0000025',
+    how: ['Deschizi Bilanțul săptămânii, apoi Planul pentru săptămâna care vine.', 'Pui întâi turele, apoi lucrurile care contează.'], aims: ['timp', 'minte'],
+  },
+  {
+    id: 'bunatate', name: 'O faptă bună', area: 3, kind: 'check', start: 1, small: 'Un mesaj în care spui ce apreciezi', cue: 'Sâmbăta, când ai timp', moment: 'afternoon', rhythm: { type: 'week', times: 2 },
+    line: 'Ceva bun pentru cineva, fără să ți se ceară.',
+    why: 'În 27 de experimente, cei puși să facă fapte bune pentru alții s-au simțit apoi mai bine ei înșiși, cu un efect mic spre mediu.',
+    proof: 2, source: 'Curry și colab., Journal of Experimental Social Psychology, 2018', link: 'https://doi.org/10.1016/j.jesp.2018.02.014',
+    how: ['Poate fi mică: o cafea, un ajutor, un mesaj de mulțumire.'], aims: ['liniste'],
+  },
+  {
+    id: 'dulce', name: 'Fără băuturi îndulcite', area: 1, kind: 'check', start: 1, small: 'Jumătate de pahar, apoi apă', cue: 'Când ți-e sete, întâi un pahar cu apă', moment: 'evening', rhythm: DAILY, avoid: true,
+    line: 'O bifă pentru fiecare zi fără sucuri, energizante sau ceai îndulcit.',
+    why: 'În 17 studii care au urmărit oamenii ani la rând, fiecare băutură îndulcită pe zi a mers împreună cu un risc de diabet de tip 2 cu 13–18% mai mare.',
+    proof: 2, source: 'Imamura și colab., BMJ, 2015', link: 'https://doi.org/10.1136/bmj.h3576',
+    how: ['Mesele rămân în aplicația ta de nutriție; aici bifezi doar ziua fără.', 'Ține apă rece la vedere.'], aims: ['corp', 'energie'],
+  },
 ];
 export const seedOf = (id: string | null) => CATALOGUE.find((s) => s.id === id);
 /** The same habit, in the words that fit someone who works in shifts. */
@@ -198,7 +256,7 @@ export const LEFT_OUT: [string, string][] = [
 ];
 
 /** The order in which they matter when nothing else is known, and the ones that make the first ten. */
-const BASE = ['somn', 'pasi', 'focus', 'inchide', 'antrenament', 'telefon', 'cafea', 'invatat', 'lumina', 'respiratie', 'oameni', 'dupamasa', 'citit', 'natura', 'legume', 'retele', 'bine', 'bani', 'ordine'];
+const BASE = ['somn', 'pasi', 'focus', 'inchide', 'antrenament', 'telefon', 'cafea', 'invatat', 'lumina', 'respiratie', 'oameni', 'dupamasa', 'citit', 'natura', 'legume', 'retele', 'bine', 'bani', 'ordine', 'culcare', 'meditatie', 'saptamana', 'mesaje', 'seara', 'scris', 'bunatate', 'dulce'];
 export const TEN = 10, FIRST = 5;
 /** The ten for this person: what they want to change comes first, the rest by weight. The two that open and close the day
  *  are always among those that begin at once, because the others lean on them. */

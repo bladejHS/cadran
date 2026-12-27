@@ -1,8 +1,8 @@
 /* What the app remembers. */
-import type { Dial } from '../dial/themes.ts';
+import type { Theme } from './themes.ts';
 import type { DayKey } from './time.ts';
 
-/** Work, movement, home, people, mind, rest: the same order as the enamels of the dial. */
+/** Work, movement, home, people, mind, rest: the order of the colours of every theme. */
 export type Area = 0 | 1 | 2 | 3 | 4 | 5;
 export const AREAS = ['Muncă', 'Mișcare', 'Casă', 'Oameni', 'Minte', 'Odihnă'] as const;
 export const isArea = (v: unknown): v is Area => v === 0 || v === 1 || v === 2 || v === 3 || v === 4 || v === 5;
@@ -55,13 +55,44 @@ export interface Item {
   moved: number;
   /** How long it was thought to take, once the plan has made it longer or shorter from what was learned. */
   guess?: number;
+  /** Its box in the matrix of urgent and important: do now, plan, make short, let go. */
+  box?: Box;
 }
+export type Box = 0 | 1 | 2 | 3;
+export const isBox = (v: unknown): v is Box => v === 0 || v === 1 || v === 2 || v === 3;
 export interface Session { day: DayKey; start: number; minutes: number; asked: number; item: string | null; habit: string | null; name: string; area: Area }
 export interface Closing { at: number; good: string; done: number; due: number }
 
+/** A milestone of a goal. */
+export interface Step { id: string; name: string; due: DayKey | null; done: DayKey | null }
+/** A number that walks towards a target: lei put aside, pages, steps a day. */
+export interface Measure { unit: string; from: number; to: number; log: [DayKey, number][] }
+/** Wish, outcome, obstacle, plan. */
+export interface Woop { wish: string; outcome: string; obstacle: string; plan: string }
+export interface Goal {
+  id: string; name: string; area: Area;
+  /** Its template in the library, or null for one made by hand. */
+  seed: string | null;
+  why: string;
+  since: DayKey; due: DayKey | null;
+  measure: Measure | null;
+  steps: Step[];
+  /** Habits that carry it. */
+  habits: string[];
+  woop: Woop | null;
+  done: DayKey | null;
+  /** Put away, with its history kept. */
+  shelved: boolean;
+}
+/** "If this happens, then I do that." */
+export interface Plan { id: string; when: string; then: string; goal: string | null; at: number }
+/** What a day felt like, written in the journal. */
+export interface Entry { mood: number | null; energy: number | null; text: string; at: number }
+export interface Note { id: string; text: string; pinned: boolean; area: Area | null; at: number; edited: number }
+
 export interface State {
   born: DayKey | null;
-  dial: Dial;
+  theme: Theme;
   wake: number; need: number; prep: number;
   shiftWork: boolean; shiftTypes: ShiftType[]; shifts: Record<DayKey, string>;
   /** Shifts after which a whole day is too much: on them the short version of a habit is what is asked for. */
@@ -80,5 +111,8 @@ export interface State {
   closed: Record<DayKey, Closing>;
   /** Advice already answered or put away, with its day. */
   said: Record<string, DayKey>;
-  opening: 'daily' | 'always' | 'off';
+  goals: Goal[];
+  plans: Plan[];
+  journal: Record<DayKey, Entry>;
+  notes: Note[];
 }

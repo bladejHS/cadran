@@ -1,5 +1,6 @@
 /* Things: written in one line the way they are said, opened, changed, chosen as the three of the day, put back in place. */
 import { addItem, moveTo, place, removeItem, setRepeat, setTop } from '../logic/acts.ts';
+import { BOX_ORDER, BOXES } from '../logic/matrix.ts';
 import { spentOn } from '../logic/focus.ts';
 import { behind, slotOf, slots, waiting } from '../logic/plan.ts';
 import { areaOf, understand, USUAL, type Said } from '../logic/say.ts';
@@ -69,6 +70,7 @@ ${day ? field('Ora', `<div class="chips"><label class="chip${at === null ? '' : 
 ${field('Cât durează', `<div class="chips">${[...new Set([...LONGS, long])].sort((a, b) => a - b).map((n) => chip(span(n), long === n, `data-act="i-long" ${id} data-to="${n}"`)).join('')}</div>`)}
 ${day ? field('Se repetă', `<div class="chips">${repeats.map(([to, label, on]) => chip(label, on, `data-act="i-repeat" ${id} data-to="${to}"`)).join('')}</div>${i.repeat?.type === 'days' ? `<div class="chips week">${DAYS.map((d, n) => `<button class="chip${days.includes(n) ? ' on' : ''}" aria-pressed="${days.includes(n)}" aria-label="${d}" data-act="i-weekday" ${id} data-to="${n}">${DAY_LETTERS[n]}</button>`).join('')}</div>` : ''}`) : ''}
 ${field('Culoarea', `<div class="chips">${AREAS.map((a, n) => (isArea(n) ? chip(a, i.area === n, `data-act="i-area" ${id} data-to="${n}"`, n) : '')).join('')}</div>`)}
+${i.repeat || done ? '' : field('Urgent și important', `<div class="chips boxes">${BOX_ORDER.map((n) => chip(BOXES[n]?.name ?? '', i.box === n, `data-act="i-box" data-id="${i.id}" data-to="${n}"`)).join('')}</div>`)}
 <div class="acts end">${i.repeat ? `<button class="pill" data-act="i-remove" ${id}>Scoate-l doar ${day ? near(day, now) : 'acum'}</button><button class="pill" data-act="i-remove" data-whole="1" ${id}>Scoate-l de tot</button>` : `<button class="pill" data-act="i-remove" data-whole="1" ${id}>Scoate-l</button>`}</div>`;
 }
 /** The day an open thing is looked at: it follows the thing when it moves. */
