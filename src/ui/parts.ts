@@ -38,6 +38,7 @@ export const ICON = {
   save: icon('<path d="M12 4.5v10M8 10.5l4 4 4-4M5 16.5v3h14v-3"/>'),
   edit: icon('<path d="m15 5.5 3.5 3.5L9 18.5H5.5V15z"/>'),
   sun: icon('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>'),
+  person: icon('<circle cx="12" cy="8.6" r="3.6"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>'),
   shifts: icon('<path d="M5 6.5h14v12.5H5zM5 10.5h14M8.5 4v4M15.5 4v4"/><path class="solid" d="M8 13h3v3H8z"/>'),
 } as const;
 

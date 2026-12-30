@@ -13,7 +13,6 @@ import { habitActs, habitChanges, habitInputs } from './ui/habitsheet.ts';
 import { habitsHtml } from './ui/habits.ts';
 import { homeHtml } from './ui/home.ts';
 import { journalActs, journalChanges, journalHtml, journalInputs } from './ui/journal.ts';
-import { menuHtml } from './ui/menu.ts';
 import { bindPaint, importShifts, monthActs, monthSheet } from './ui/month.ts';
 import { nightActs, nightInputs } from './ui/night.ts';
 import { noteActs, noteChanges, noteForms, noteInputs, notesHtml } from './ui/notes.ts';
@@ -43,27 +42,42 @@ function dress(): void {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', l.page);
 }
 
-// ---- the pages, in the order of the side bar; a page further down comes in from the right
-interface Page { title: string; icon: string; tab: number; html: () => string }
+// ---- the pages, gathered in four places: the bar on the phone holds the places, a row of tabs the pages of each one
+interface Page { title: string; icon: string; html: () => string }
 const PAGES: Record<string, Page> = {
-  acasa: { title: 'Acasă', icon: ICON.home, tab: 0, html: homeHtml },
-  sarcini: { title: 'Sarcini', icon: ICON.tasks, tab: 4, html: tasksHtml },
-  plan: { title: 'Plan', icon: ICON.calendar, tab: 1, html: planHtml },
-  obiceiuri: { title: 'Obiceiuri', icon: ICON.habits, tab: 3, html: habitsHtml },
-  obiective: { title: 'Obiective', icon: ICON.goals, tab: 4, html: goalsHtml },
-  jurnal: { title: 'Jurnal', icon: ICON.journal, tab: 4, html: journalHtml },
-  notite: { title: 'Notițe', icon: ICON.notes, tab: 4, html: notesHtml },
-  focus: { title: 'Focus', icon: ICON.focus, tab: 4, html: focusHtml },
-  unelte: { title: 'Unelte', icon: ICON.tools, tab: 4, html: toolsHtml },
-  ghiduri: { title: 'Ghiduri', icon: ICON.guides, tab: 4, html: guidesHtml },
-  bilant: { title: 'Bilanț', icon: ICON.review, tab: 3, html: reviewHtml },
-  setari: { title: 'Setări', icon: ICON.gear, tab: 4, html: () => settingsHtml(__BUILD__) },
-  meniu: { title: 'Mai mult', icon: ICON.more, tab: 4, html: menuHtml },
+  acasa: { title: 'Azi', icon: ICON.home, html: homeHtml },
+  plan: { title: 'Plan', icon: ICON.calendar, html: planHtml },
+  sarcini: { title: 'Sarcini', icon: ICON.tasks, html: tasksHtml },
+  obiceiuri: { title: 'Obiceiuri', icon: ICON.habits, html: habitsHtml },
+  obiective: { title: 'Obiective', icon: ICON.goals, html: goalsHtml },
+  ghiduri: { title: 'Ghiduri', icon: ICON.guides, html: guidesHtml },
+  focus: { title: 'Cronometru', icon: ICON.focus, html: focusHtml },
+  unelte: { title: 'Unelte', icon: ICON.tools, html: toolsHtml },
+  jurnal: { title: 'Jurnal', icon: ICON.journal, html: journalHtml },
+  notite: { title: 'Notițe', icon: ICON.notes, html: notesHtml },
+  bilant: { title: 'Bilanț', icon: ICON.review, html: reviewHtml },
+  setari: { title: 'Setări', icon: ICON.gear, html: () => settingsHtml(__BUILD__) },
 };
-const ORDER = ['start', 'acasa', 'sarcini', 'plan', 'obiceiuri', 'obiective', 'jurnal', 'notite', 'focus', 'unelte', 'ghiduri', 'bilant', 'meniu', 'setari'];
-const SIDE = ['acasa', 'sarcini', 'plan', 'obiceiuri', 'obiective', 'jurnal', 'notite', 'focus', 'unelte', 'ghiduri', 'bilant'];
-/** The old first page, from links kept on the phone, is the new one. */
-const route = (): string => { const name = location.hash.slice(2).split('/')[0] ?? ''; return isStart() ? 'start' : name === 'azi' ? 'acasa' : name in PAGES ? name : 'acasa'; };
+interface Zone { title: string; icon: string; pages: string[] }
+const ZONES: Zone[] = [
+  { title: 'Azi', icon: ICON.home, pages: ['acasa', 'plan', 'sarcini'] },
+  { title: 'Obiceiuri', icon: ICON.habits, pages: ['obiceiuri', 'obiective', 'ghiduri'] },
+  { title: 'Focus', icon: ICON.focus, pages: ['focus', 'unelte'] },
+  { title: 'Eu', icon: ICON.person, pages: ['jurnal', 'notite', 'bilant', 'setari'] },
+];
+const ORDER = ['start', ...ZONES.flatMap((z) => z.pages)];
+const zoneOf = (name: string): number => ZONES.findIndex((z) => z.pages.includes(name));
+/** The page last seen in each place: the bar leads back to it. */
+const lastIn: string[] = ZONES.map((z) => z.pages[0] ?? 'acasa');
+/** The old pages, from links kept on the phone, lead to the new ones. */
+const OLD: Record<string, string> = { azi: 'acasa', meniu: 'jurnal' };
+const route = (): string => { const name = location.hash.slice(2).split('/')[0] ?? '', to = OLD[name] ?? name; return isStart() ? 'start' : to in PAGES ? to : 'acasa'; };
+/** The tabs of the place a page belongs to. */
+function tabsOf(name: string): string {
+  const zone = ZONES[zoneOf(name)];
+  if (!zone || zone.pages.length < 2) return '';
+  return `<nav class="tabs" data-key="tabs" aria-label="${zone.title}">${zone.pages.map((p) => `<a href="#/${p}"${p === name ? ' class="on" aria-current="page"' : ''}>${PAGES[p]?.title ?? ''}</a>`).join('')}</nav>`;
+}
 
 let shown = '';
 function paint(): void {
@@ -71,7 +85,8 @@ function paint(): void {
   const name = route(), main = app.querySelector<HTMLElement>('main:not(.leave)'), first = !shown, was = shown;
   dress();
   shown = name;
-  const html = name === 'start' ? startHtml() : PAGES[name]?.html() ?? '';
+  const html = name === 'start' ? startHtml() : `${tabsOf(name)}${PAGES[name]?.html() ?? ''}`;
+  if (zoneOf(name) >= 0) lastIn[zoneOf(name)] = name;
   if (main && was === name) glide(main, () => patch(main, html));
   else {
     const next = document.createElement('main');
@@ -81,19 +96,25 @@ function paint(): void {
     app.append(next); scrollTo(0, 0);
     document.body.dataset['page'] = name;
     const title = PAGES[name]?.title;
-    document.title = title && name !== 'acasa' ? `${title}, Cadran` : 'Cadran';
+    document.title = name !== 'acasa' && title ? `${title}, Cadran` : 'Cadran';
     if (!first) next.focus({ preventScroll: true });
   }
   bars();
   if (isOpen()) paintSheet();
 }
 
-// ---- the bar with the crown on the phone, the side bar on a wide screen, and the chronograph that runs meanwhile
+// ---- the bar with the four places on the phone, the side bar on a wide screen, and the chronograph that runs meanwhile
+const zoneLink = (z: Zone, i: number) => `<a href="#/${z.pages[0] ?? 'acasa'}" data-zone="${i}">${z.icon}<span>${z.title}</span></a>`;
 function bars(): void {
-  if (!nav.childElementCount) nav.innerHTML = `<a href="#/acasa">${ICON.home}<span>Acasă</span></a><a href="#/plan">${ICON.calendar}<span>Plan</span></a><button class="crown" data-act="add" aria-label="Adaugă">${ICON.plus}</button><a href="#/obiceiuri">${ICON.habits}<span>Obiceiuri</span></a><a href="#/meniu">${ICON.more}<span>Mai mult</span></a>`;
-  if (!side.childElementCount) side.innerHTML = `<div class="brand">${LOGO}<b>Cadran</b></div><button class="side-add" data-act="add">${ICON.plus}<span>Adaugă</span></button><nav aria-label="Paginile">${SIDE.map((n) => `<a href="#/${n}" data-page="${n}">${PAGES[n]?.icon ?? ''}<span>${PAGES[n]?.title ?? ''}</span></a>`).join('')}</nav><a class="foot" href="#/setari" data-page="setari">${ICON.gear}<span>Setări</span></a>`;
-  const tab = PAGES[shown]?.tab ?? 0, away = shown === 'start';
-  [...nav.children].forEach((x, i) => mark(x, i === tab));
+  if (!nav.childElementCount) nav.innerHTML = `${ZONES.slice(0, 2).map((z, i) => zoneLink(z, i)).join('')}<button class="crown" data-act="add" aria-label="Adaugă">${ICON.plus}</button>${ZONES.slice(2).map((z, i) => zoneLink(z, i + 2)).join('')}`;
+  if (!side.childElementCount) side.innerHTML = `<div class="brand">${LOGO}<b>Cadran</b></div><button class="side-add" data-act="add">${ICON.plus}<span>Adaugă</span></button>${ZONES.map((z) => `<nav class="side-zone" aria-label="${z.title}"><h2>${z.title}</h2>${z.pages.map((n) => `<a href="#/${n}" data-page="${n}">${PAGES[n]?.icon ?? ''}<span>${PAGES[n]?.title ?? ''}</span></a>`).join('')}</nav>`).join('')}`;
+  const here = zoneOf(shown), away = shown === 'start';
+  for (const x of nav.querySelectorAll<HTMLAnchorElement>('[data-zone]')) {
+    const i = Number(x.dataset['zone']), zone = ZONES[i];
+    mark(x, i === here);
+    // inside its own place the tab leads to the first page of it, from elsewhere back to the page last seen there
+    if (zone) x.setAttribute('href', `#/${i === here ? zone.pages[0] : lastIn[i]}`);
+  }
   for (const x of side.querySelectorAll<HTMLElement>('[data-page]')) mark(x, x.dataset['page'] === shown);
   nav.classList.toggle('hidden', away); nav.inert = away || isOpen();
   side.classList.toggle('hidden', away); side.inert = away || isOpen();

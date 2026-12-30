@@ -1,6 +1,6 @@
-/* The four lacquers. The style sheet takes every colour from this table, so a whole page changes with one choice. */
-export type Theme = 'smarald' | 'miez' | 'argint' | 'onix';
-export const THEMES: Theme[] = ['smarald', 'miez', 'argint', 'onix'];
+/* The four papers. The style sheet takes every colour from this table, so a whole page changes with one choice. */
+export type Theme = 'hartie' | 'cerneala' | 'salvie' | 'nisip';
+export const THEMES: Theme[] = ['hartie', 'cerneala', 'salvie', 'nisip'];
 export const isTheme = (v: unknown): v is Theme => THEMES.some((t) => t === v);
 
 export interface Lacquer {
@@ -10,25 +10,28 @@ export interface Lacquer {
   areas: [string, string, string, string, string, string, string];
 }
 
+/** The colours of the areas are the same on every paper: only the page, the ink and the one accent change. */
+const AREAS: Lacquer['areas'] = ['#3b62b5', '#c4603b', '#a9821a', '#b44f78', '#6a55b5', '#2c8573', '#7b8088'];
+
 export const LACQUERS: Record<Theme, Lacquer> = {
-  smarald: {
-    name: 'Smarald', line: 'Verde adânc, cu accente de coral', pale: false,
-    page: '#041c17', deep: '#04251d', mid: '#0d5c48', hi: '#5fdcb0', ink: '#f5f0e4', metal: '#dfe6e3', hand: '#eef2f0', accent: '#ff9e80', night: '#03101f',
-    areas: ['#6fb1ff', '#ff8f6b', '#f6c859', '#f48fb8', '#b9a2ff', '#7fe3cf', '#c9d3cf'],
+  hartie: {
+    name: 'Hârtie', line: 'Crem, cu cerneală neagră și roșu', pale: true,
+    page: '#f5f1e8', deep: '#ebe5d8', mid: '#fffdf8', hi: '#ffffff', ink: '#1d1b17', metal: '#6c665c', hand: '#1d1b17', accent: '#c4432a', night: '#2a3146',
+    areas: AREAS,
   },
-  miez: {
-    name: 'Miezul nopții', line: 'Albastru de cerneală, cu galben', pale: false,
-    page: '#07111f', deep: '#081a33', mid: '#1b4f93', hi: '#7fb8ff', ink: '#f0f3f8', metal: '#dde3ec', hand: '#eef2f8', accent: '#ffd166', night: '#02060f',
-    areas: ['#6fb1ff', '#ff8f6b', '#f6c859', '#f48fb8', '#b9a2ff', '#7fe3cf', '#c7cfdb'],
+  cerneala: {
+    name: 'Cerneală', line: 'Alb rece, cu albastru de stilou', pale: true,
+    page: '#f2f3f1', deep: '#e4e7e6', mid: '#ffffff', hi: '#ffffff', ink: '#17202b', metal: '#5f6874', hand: '#17202b', accent: '#2848a8', night: '#24304a',
+    areas: AREAS,
   },
-  argint: {
-    name: 'Argint', line: 'Deschis, cu albastru și roșu', pale: true,
-    page: '#d9dbd7', deep: '#c9ccca', mid: '#e3e4e0', hi: '#ffffff', ink: '#1a2430', metal: '#5f6b78', hand: '#2b55b0', accent: '#d2472b', night: '#1c2a45',
-    areas: ['#2e6fd6', '#d9532c', '#c98a00', '#c93d7c', '#7350d6', '#16897a', '#66717d'],
+  salvie: {
+    name: 'Salvie', line: 'Verde pal, cu verde de pădure', pale: true,
+    page: '#eef0e8', deep: '#e1e5da', mid: '#fcfdf9', hi: '#ffffff', ink: '#1a221c', metal: '#5e685f', hand: '#1a221c', accent: '#2f7652', night: '#26333a',
+    areas: AREAS,
   },
-  onix: {
-    name: 'Onix', line: 'Negru lucios, cu roșu', pale: false,
-    page: '#0b0b0d', deep: '#0d0d10', mid: '#34353b', hi: '#c3c7d2', ink: '#f6f5f2', metal: '#dcdde0', hand: '#f0f1f3', accent: '#ff5a48', night: '#04050a',
-    areas: ['#6fb1ff', '#ff8f6b', '#f6c859', '#f48fb8', '#b9a2ff', '#7fe3cf', '#c6c8ce'],
+  nisip: {
+    name: 'Nisip', line: 'Bej cald, cu teracotă', pale: true,
+    page: '#f3ece1', deep: '#e8dfd1', mid: '#fffcf7', hi: '#ffffff', ink: '#2a2118', metal: '#6e6253', hand: '#2a2118', accent: '#b25a1c', night: '#2f2c3c',
+    areas: AREAS,
   },
 };

@@ -141,10 +141,11 @@ test('matricea ține doar lucrurile care nu se repetă și nu sunt gata', () => 
 });
 
 test('copia veche, cu cadranul, devine temă, iar obiectivele, jurnalul și notițele trec dus-întors', () => {
-  const old = { ...JSON.parse(written(world())), dial: 'onix', opening: 'always' };
+  const old = { ...JSON.parse(written(world())), dial: 'salvie', opening: 'always' };
   delete old.theme; delete old.goals; delete old.journal; delete old.notes; delete old.plans;
   const s = only(read(old));
-  assert.equal(s.theme, 'onix');
+  assert.equal(s.theme, 'salvie');
+  assert.equal(only(read({ ...JSON.parse(written(world())), theme: 'onix' })).theme, 'hartie', 'temele întunecate de dinainte devin Hârtie');
   assert.deepEqual(s.goals, []); assert.deepEqual(s.notes, []);
   const g = only(fromTemplate('fond', T, s)); logMeasure(g, 300, T);
   g.woop = { wish: 'Liniște', outcome: 'Dorm bine', obstacle: 'Telefonul', plan: 'Dacă iau telefonul, atunci îl las pe hol' };

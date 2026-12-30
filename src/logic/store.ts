@@ -18,7 +18,7 @@ export const FIXED: ShiftType[] = [{ id: 'p', name: 'Program', short: 'P', from:
 export const nights = (types: ShiftType[]): string[] => types.filter((t) => t.to <= t.from).map((t) => t.id);
 
 export const fresh = (): State => ({
-  born: null, theme: 'smarald', wake: 420, need: 480, prep: 75, shiftWork: false, shiftTypes: THREE.map((t) => ({ ...t })), shifts: {}, easy: nights(THREE), city: 0,
+  born: null, theme: 'hartie', wake: 420, need: 480, prep: 75, shiftWork: false, shiftTypes: THREE.map((t) => ({ ...t })), shifts: {}, easy: nights(THREE), city: 0,
   aims: [], habits: [], queue: [], log: {}, woke: {}, items: [], tops: {}, sessions: [], closed: {}, said: {}, goals: [], plans: [], journal: {}, notes: [],
 });
 

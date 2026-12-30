@@ -16,6 +16,6 @@ const PHONES = [[440, 956, 3], [430, 932, 3], [428, 926, 3], [420, 912, 3], [414
 mkdirSync('public/start', { recursive: true });
 for (const [w, h, d] of PHONES) {
   const width = w * d, height = h * d;
-  await sharp({ create: { width, height, channels: 3, background: '#041c17' } }).png({ palette: true, colours: 2, compressionLevel: 9 }).toFile(`public/start/${width}x${height}.png`);
+  await sharp({ create: { width, height, channels: 3, background: '#f5f1e8' } }).png({ palette: true, colours: 2, compressionLevel: 9 }).toFile(`public/start/${width}x${height}.png`);
   console.log(`<link rel="apple-touch-startup-image" href="start/${width}x${height}.png" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${d}) and (orientation: portrait)">`);
 }
