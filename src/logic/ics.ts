@@ -23,20 +23,22 @@ function rings(c: Chore, k: DayKey, from: DayKey, s: State): boolean {
   return wanted > 0 && Math.floor((at * wanted) / left) !== Math.floor(((at - 1) * wanted) / left);
 }
 /** The next days of the plan and, if wanted, of the habits; every one of them rings. What is already behind `minute` stays out. */
-export function calendar(from: DayKey, days: number, withHabits: boolean, s: State, minute = 0): { text: string; events: number } {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cadran//RO', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Cadran'], now = dateOf(from).toISOString().replace(/[-:]|\.\d+/g, '');
+export function calendar(from: DayKey, days: number, withHabits: boolean, s: State, minute = 0, habitDays = days): { text: string; events: number } {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cadran//RO', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Cadran', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'], now = dateOf(from).toISOString().replace(/[-:]|\.\d+/g, '');
   let events = 0;
-  const event = (uid: string, k: DayKey, at: number, long: number, name: string, before: number) => {
+  const event = (uid: string, k: DayKey, at: number, long: number, name: string, before: number | null) => {
     if (k === from && at < minute) return;
     events++;
-    lines.push('BEGIN:VEVENT', `UID:${uid}@cadran`, `DTSTAMP:${now}`, `DTSTART:${stamp(k, at)}`, `DTEND:${stamp(k, at + long)}`, `SUMMARY:${safe(name)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${safe(name)}`, `TRIGGER:-PT${before}M`, 'END:VALARM', 'END:VEVENT');
+    lines.push('BEGIN:VEVENT', `UID:${uid}@cadran`, `DTSTAMP:${now}`, `DTSTART:${stamp(k, at)}`, `DTEND:${stamp(k, at + long)}`, `SUMMARY:${safe(name)}`);
+    if (before !== null) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${safe(name)}`, `TRIGGER:-PT${before}M`, 'END:VALARM');
+    lines.push('END:VEVENT');
   };
   for (let i = 0; i < days; i++) {
     const k = add(from, i);
-    for (const x of slots(k, s)) if (x.at !== null && !x.done) event(`${x.item.id}-${k}`, k, x.at, x.long, x.item.name, 10);
+    for (const x of slots(k, s)) if (x.at !== null && !x.done) event(`${x.item.id}-${k}`, k, x.at, x.long, x.item.name, x.item.remind === undefined ? 10 : x.item.remind);
     const shape = shapeOf(k, s);
     // the tick for waking up stands a little after it, the alarm must not
-    if (withHabits) for (const c of chores(k, s, shape)) if (rings(c, k, from, s)) event(`${c.habit.id}-${k}`, k, c.habit.seed === 'somn' ? shape.wake : c.at, clamp(c.habit.kind === 'time' ? c.goal : 10, 5, 120), c.habit.name, 0);
+    if (withHabits && i < habitDays) for (const c of chores(k, s, shape)) if (rings(c, k, from, s)) event(`${c.habit.id}-${k}`, k, c.habit.seed === 'somn' ? shape.wake : c.at, clamp(c.habit.kind === 'time' ? c.goal : 10, 5, 120), c.habit.name, 0);
   }
   lines.push('END:VCALENDAR');
   return { text: lines.map((x) => `${folded(x)}\r\n`).join(''), events };

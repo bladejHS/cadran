@@ -530,3 +530,11 @@ textarea.page { margin-top: 12px; min-height: 210px; font-size: 18px; line-heigh
   .axis span:nth-child(even) { display: none; }
   .mood small { font-size: 13px; }
 }
+
+/* the subscribed calendar */
+a.pill { text-decoration: none; color: inherit; }
+a.pill.full { color: var(--page); }
+.fold-in { margin-top: 16px; }
+.fold-in summary { cursor: pointer; color: var(--ink-2); font-size: 16px; min-height: 44px; display: flex; align-items: center; }
+.fold-in .acts { margin-top: 10px; }
+.steps-cal { margin-top: 6px; }

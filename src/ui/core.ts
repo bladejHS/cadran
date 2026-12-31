@@ -34,8 +34,11 @@ export function setPainter(p: () => void, t: typeof tell, b: () => void): void {
 export const render = () => paint();
 export const toast = (text: string, undo: (() => void) | null = null) => tell(text, undo);
 
+let saved: () => void = () => {};
+/** Called after every save that worked: the subscribed calendar follows the plan from there. */
+export function onSaved(f: () => void): void { saved = f; }
 export function save(): boolean {
-  try { localStorage.setItem(KEY, written(state)); return true; } catch { broken(); return false; }
+  try { localStorage.setItem(KEY, written(state)); saved(); return true; } catch { broken(); return false; }
 }
 /** Takes over a whole other state: a backup, an undone step, an empty start. */
 export function adopt(next: State): void { state = next; save(); paint(); }

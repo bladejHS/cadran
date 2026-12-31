@@ -4,7 +4,8 @@ import { follow, wakeAt } from './logic/acts.ts';
 import { arrange } from './logic/plan.ts';
 import { LACQUERS } from './logic/themes.ts';
 import { add, clamp, clock, isKey, monday } from './logic/time.ts';
-import { act, go, minute, render, setPainter, state, today, ui } from './ui/core.ts';
+import { act, go, minute, onSaved, render, setPainter, state, today, ui } from './ui/core.ts';
+import { refresh as refreshCalendar, soon as calendarSoon } from './ui/calsync.ts';
 import { EASE, el, esc, fold, glide, haptic, patch, still } from './ui/dom.ts';
 import { beat, breathNow, digits, focusActs, focusForms, focusHtml, isRunning, leftNow, shareNow } from './ui/focus.ts';
 import { goalActs, goalChanges, goalForms, goalInputs, goalsHtml } from './ui/goals.ts';
@@ -294,6 +295,9 @@ function rehearse(): void {
 function keepData(): void { if ('storage' in navigator) void navigator.storage.persist().catch(() => false); }
 
 setPainter(paint, toast, () => toast('Nu mai e loc pe telefon. Fă o copie din Setări.', null));
+onSaved(calendarSoon);
+refreshCalendar();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshCalendar(); });
 hang();
 dress();
 if (isRunning() && !location.hash) location.replace('#/focus');

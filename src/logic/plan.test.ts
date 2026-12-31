@@ -7,7 +7,7 @@ import { begin, follow, moveTo, tap } from './acts.ts';
 import { chores, dayScore, look } from './habits.ts';
 import { reaches } from './rota.ts';
 import { add } from './time.ts';
-import { fresh, THREE } from './store.ts';
+import { fresh, parse, THREE, written } from './store.ts';
 import type { Item, State } from './types.ts';
 
 const T = '2027-03-10';
@@ -100,4 +100,20 @@ test('sfârșitul turelor se spune din timp', () => {
 test('copia datelor se cere o dată pe lună', () => {
   const s = world(), said = (k: string) => notes(k, 600, s).find((n) => n.id === 'copy')?.text; s.born = '2027-02-10';
   assert.equal(said('2027-03-11'), undefined); assert.match(said('2027-03-12') ?? '', /^Nu ai făcut încă/); s.said['copied'] = '2027-03-12'; assert.equal(said('2027-04-10'), undefined); assert.match(said('2027-04-11') ?? '', /^Ultima copie a datelor e din 12 martie/);
+});
+
+test('programările sună cât ai ales înainte, iar abonamentul ține minte', () => {
+  const s = world(item('dr', { day: '2027-05-20', at: 600, long: 30, name: 'Dentist', remind: 1440 }), item('x', { at: 700, remind: null }), item('z', { at: 800, remind: 30 }));
+  const out = calendar(T, 180, false, s).text;
+  assert.match(out, /DTSTART:20270520T100000[\s\S]*?TRIGGER:-PT1440M/, 'cu o zi înainte, chiar la două luni distanță');
+  assert.match(out, /SUMMARY:x\r\nEND:VEVENT/, 'fără alarmă');
+  assert.match(out, /TRIGGER:-PT30M/);
+  assert.match(out, /REFRESH-INTERVAL;VALUE=DURATION:PT15M/);
+  begin('somn', '2027-03-01', s);
+  const habitsIn = (k: number) => calendar('2027-03-15', 60, true, { ...s, items: [] }, 0, k).events;
+  assert.equal(habitsIn(14), 14, 'obiceiurile doar pe două săptămâni'); assert.equal(habitsIn(3), 3);
+  const back = parse(written({ ...s, cal: { key: 'abcdefghijkmnpqrstuvwxyz', habits: true } }));
+  assert.deepEqual(back?.cal, { key: 'abcdefghijkmnpqrstuvwxyz', habits: true });
+  assert.equal(back?.items.find((i) => i.id === 'dr')?.remind, 1440); assert.equal(back?.items.find((i) => i.id === 'x')?.remind, null); assert.equal(back?.items.find((i) => i.id === 'a')?.remind, undefined);
+  assert.equal(parse(written({ ...s, cal: { key: 'scurt', habits: false } }))?.cal, undefined, 'un cod stricat nu intră');
 });

@@ -21,8 +21,8 @@ export function repeatText(r: Repeat | null): string {
 
 // ---- one line, understood as it is typed
 /** `day`: chosen with a tap, undefined while nobody has. `base`: the day of the page it is added from, unless the words name another. */
-interface Typed { text: string; day: DayKey | null | undefined; base: DayKey | null; at: number | null; area: Area | null; top: boolean | null }
-let typed: Typed = { text: '', day: undefined, base: null, at: null, area: null, top: null };
+interface Typed { text: string; day: DayKey | null | undefined; base: DayKey | null; at: number | null; area: Area | null; top: boolean | null; remind: number | null }
+let typed: Typed = { text: '', day: undefined, base: null, at: null, area: null, top: null, remind: 10 };
 interface Ready { name: string; day: DayKey | null; at: number | null; long: number; repeat: Repeat | null; area: Area; top: boolean; said: Said }
 function ready(): Ready {
   const said = understand(typed.text, today()), known = [...state.items].reverse().find((i) => i.name.toLocaleLowerCase('ro') === said.name.toLocaleLowerCase('ro'));
@@ -38,10 +38,11 @@ function preview(): string {
 ${late ? '<p class="hint">Ziua aceea a trecut deja.</p>' : ''}
 <div class="chips">${chip('Azi', x.day === k, `data-act="add-set" data-day="${k}"`)}${chip('Mâine', x.day === add(k, 1), `data-act="add-set" data-day="${add(k, 1)}"`)}<label class="chip${x.day && x.day !== k && x.day !== add(k, 1) ? ' on' : ''}">${x.day && x.day !== k && x.day !== add(k, 1) ? esc(near(x.day, k)) : 'Altă zi'}<input type="date" data-change="add-day" value="${x.day ?? k}" aria-label="Ziua"></label>${chip('Fără zi', x.day === null, 'data-act="add-set" data-day=""')}</div>
 <div class="chips">${AREAS.map((a, i) => (isArea(i) ? chip(a, x.area === i, `data-act="add-set" data-area="${i}"`, i) : '')).join('')}</div>
-${x.day && !x.repeat ? `<div class="chips">${chip('Contează în ziua aceea', x.top, 'data-act="add-set" data-top="1"')}</div>` : ''}`;
+${x.day && !x.repeat ? `<div class="chips">${chip('Contează în ziua aceea', x.top, 'data-act="add-set" data-top="1"')}</div>` : ''}
+${x.day && x.at !== null ? remindField(typed.remind, 'data-act="add-remind"') : ''}`;
 }
 export function addSheet(start: { day?: DayKey | null; at?: number } = {}): void {
-  typed = { text: '', day: undefined, base: start.day ?? null, at: start.at ?? null, area: null, top: null };
+  typed = { text: '', day: undefined, base: start.day ?? null, at: start.at ?? null, area: null, top: null, remind: 10 };
   openSheet(() => `<form data-form="add"><h2 class="hush">Adaugă</h2><div class="say"><input id="say" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="160" data-input="say" placeholder="Sală mâine la 18, o oră jumate" aria-label="Ce ai de făcut" value="${esc(typed.text)}"></div><div id="heard">${preview()}</div>
 <div class="acts end"><button class="wide" type="submit">Adaugă în plan</button><button class="quiet" type="button" data-act="as-habit">Fă din el un obicei</button></div></form>`, { focus: '#say' });
 }
@@ -51,11 +52,14 @@ export function submitAdd(): void {
   if (!x.name) { document.getElementById('say')?.focus(); return; }
   haptic(true); closeSheet();
   let full = false;
-  act(() => { const i = addItem({ name: x.name, area: x.area, day: x.day, at: x.at, long: x.long, repeat: x.repeat }, false, state); if (x.top && x.day) full = !setTop(i, x.day, state); return i; }, () => `${x.name}: ${x.day ? near(x.day, today()) : 'în așteptare'}${x.at === null ? '' : ` la ${clock(x.at)}`}${full ? '. Ai deja trei lucruri importante în ziua aceea' : ''}`);
+  const remind = typed.remind;
+  act(() => { const i = addItem({ name: x.name, area: x.area, day: x.day, at: x.at, long: x.long, repeat: x.repeat }, false, state); if (x.at !== null && remind !== 10) i.remind = remind; if (x.top && x.day) full = !setTop(i, x.day, state); return i; }, () => `${x.name}: ${x.day ? near(x.day, today()) : 'în așteptare'}${x.at === null ? '' : ` la ${clock(x.at)}`}${full ? '. Ai deja trei lucruri importante în ziua aceea' : ''}`);
 }
 
 // ---- one thing
 const LONGS = [15, 30, 45, 60, 90, 120];
+const REMINDS: [number | null, string][] = [[null, 'Fără'], [0, 'La ora lui'], [10, '10 min'], [30, '30 min'], [60, 'O oră'], [120, '2 ore'], [1440, 'Cu o zi']];
+const remindField = (now: number | null, data: string) => field('Amintește-mi înainte', `<div class="chips">${REMINDS.map(([n, label]) => chip(label, now === n, `${data} data-to="${n ?? ''}"`)).join('')}</div>${state.cal ? '' : '<p class="hint">Sună după ce legi Calendarul, o singură dată: <a href="#/setari">Setări → Alarme</a>.</p>'}`);
 function itemHtml(i: Item, k: DayKey | null): string {
   const now = today(), day = k ?? i.day, slot = day ? slotOf(i, day, state) : null, at = slot ? slot.at : i.at, long = slot ? slot.long : i.long, done = slot ? slot.done : i.done, spent = spentOn(i.id, state), id = `data-id="${i.id}" data-day="${day ?? ''}"`, isTop = !!day && (state.tops[day] ?? []).includes(i.id);
   const repeats: [string, string, boolean][] = [['none', 'Nu', !i.repeat], ['1', 'Zilnic', i.repeat?.type === 'every' && i.repeat.n === 1], ['days', 'În anumite zile', i.repeat?.type === 'days'], ['7', 'Săptămânal', i.repeat?.type === 'every' && i.repeat.n === 7], ['month', 'Lunar', i.repeat?.type === 'month']];
@@ -67,6 +71,7 @@ ${spent ? `<p class="hint">Ai lucrat ${span(spent)} la asta${spent > (i.guess ??
 ${field('Nume', `<input type="text" maxlength="120" data-change="i-name" ${id} value="${esc(i.name)}">`)}
 ${field(i.repeat ? 'Ziua asta' : 'Ziua', `<div class="chips">${chip('Azi', day === now, `data-act="i-day" ${id} data-to="${now}"`)}${chip('Mâine', day === add(now, 1), `data-act="i-day" ${id} data-to="${add(now, 1)}"`)}<label class="chip${day && day !== now && day !== add(now, 1) ? ' on' : ''}">${day && day !== now && day !== add(now, 1) ? esc(near(day, now)) : 'Altă zi'}<input type="date" data-change="i-date" ${id} value="${day ?? now}" aria-label="Ziua"></label>${i.repeat ? '' : chip('Fără zi', day === null, `data-act="i-day" ${id} data-to=""`)}</div>`)}
 ${day ? field('Ora', `<div class="chips"><label class="chip${at === null ? '' : ' on'}">${at === null ? 'Alege ora' : clock(at)}<input type="time" data-change="i-at" ${id} value="${at === null ? '09:00' : clock(at)}" aria-label="Ora"></label>${at === null || i.repeat ? '' : chip('Fără oră', false, `data-act="i-loose" ${id}`)}</div>`) : ''}
+${day && at !== null ? remindField(i.remind === undefined ? 10 : i.remind, `data-act="i-remind" ${id}`) : ''}
 ${field('Cât durează', `<div class="chips">${[...new Set([...LONGS, long])].sort((a, b) => a - b).map((n) => chip(span(n), long === n, `data-act="i-long" ${id} data-to="${n}"`)).join('')}</div>`)}
 ${day ? field('Se repetă', `<div class="chips">${repeats.map(([to, label, on]) => chip(label, on, `data-act="i-repeat" ${id} data-to="${to}"`)).join('')}</div>${i.repeat?.type === 'days' ? `<div class="chips week">${DAYS.map((d, n) => `<button class="chip${days.includes(n) ? ' on' : ''}" aria-pressed="${days.includes(n)}" aria-label="${d}" data-act="i-weekday" ${id} data-to="${n}">${DAY_LETTERS[n]}</button>`).join('')}</div>` : ''}`) : ''}
 ${field('Culoarea', `<div class="chips">${AREAS.map((a, n) => (isArea(n) ? chip(a, i.area === n, `data-act="i-area" ${id} data-to="${n}"`, n) : '')).join('')}</div>`)}
@@ -124,6 +129,7 @@ export const thingActs: Record<string, (d: DOMStringMap) => void> = {
   tops(d) { topsSheet(isKey(d['day']) ? d['day'] : today()); },
   pick(d) { pick(d['id'] ?? '', dayOf(d)); },
   'as-habit'() { ownSheet(ready().name); },
+  'add-remind'(d) { const v = d['to'] ?? '', n = v === '' ? null : Number(v); if (n === null || Number.isFinite(n)) { typed.remind = n; haptic(); hear(); } },
   'add-set'(d) {
     const area = Number(d['area'] ?? NaN);
     if (d['day'] !== undefined) typed.day = isKey(d['day']) ? d['day'] : null;
@@ -139,6 +145,7 @@ export const thingActs: Record<string, (d: DOMStringMap) => void> = {
     haptic();
     act(() => { const moved = bring(i, from, to); if (open.id === i.id) open = { id: moved.id, day: to }; }, `${i.name}: ${to ? near(to, today()) : 'în așteptare'}`);
   },
+  'i-remind'(d) { const i = find(d), v = d['to'] ?? '', n = v === '' ? null : Number(v); if (i && (n === null || Number.isFinite(n))) { haptic(); act(() => { i.remind = n; }); } },
   'i-loose'(d) { const i = find(d); if (i) act(() => { i.at = null; }); },
   'i-long'(d) { const i = find(d), n = Number(d['to']), k = dayOf(d); if (i) act(() => { const at = slotOf(i, k, state)?.at ?? null; if (i.repeat || i.day) place(i, k, at, n); else { i.long = n; delete i.guess; } if (i.repeat) i.long = n; }); },
   'i-area'(d) { const i = find(d), n = Number(d['to']); if (i && isArea(n)) act(() => { i.area = n; }); },

@@ -89,6 +89,7 @@ function item(v: unknown): Item | null {
     id, name, area: area(v['area']), day: on, at: on ? minute(v['at']) : null, long: Math.round(number(v['long'], 5, DAY, 30)), repeat: on ? repeat(v['repeat']) : null, until: day(v['until']),
     done: v['done'] === true, over: byDay(v['over'], change), resume: text(v['resume'], 200), moved: Math.round(number(v['moved'], 0, 999, 0)),
     ...(typeof guess === 'number' ? { guess: Math.round(number(guess, 5, DAY, 30)) } : {}), ...(isBox(box) ? { box } : {}),
+    ...(v['remind'] === null ? { remind: null } : typeof v['remind'] === 'number' ? { remind: Math.round(number(v['remind'], 0, 7 * DAY, 10)) } : {}),
   };
 }
 function session(v: unknown): Session | null {
@@ -151,12 +152,14 @@ function note(v: unknown): Note | null {
   return { id, text: body, pinned: v['pinned'] === true, area: isArea(tint) ? tint : null, at, edited: number(v['edited'], 0, 1e14, at) };
 }
 const present = <T>(v: T | null): v is T => v !== null;
+const calOf = (v: unknown): { key: string; habits: boolean } | null => (isBag(v) && typeof v['key'] === 'string' && /^[a-z2-9]{24}$/.test(v['key']) ? { key: v['key'], habits: v['habits'] === true } : null);
 
 /** Rebuilds a state from anything; null when it is not one of ours. */
 export function read(v: unknown): State | null {
   if (!isBag(v) || v['app'] !== 'cadran' || !Array.isArray(v['habits'])) return null;
   const base = fresh(), types = list(v['shiftTypes']).map(shiftType).filter(present), habits = list(v['habits']).map(habit).filter(present), items = list(v['items']).map(item).filter(present);
   const known = new Set(items.map((i) => i.id));
+  const cal = calOf(v['cal']);
   return {
     born: day(v['born']), theme: isTheme(v['theme']) ? v['theme'] : isTheme(v['dial']) ? v['dial'] : base.theme, wake: minute(v['wake']) ?? base.wake, need: Math.round(number(v['need'], 300, 660, base.need)), prep: Math.round(number(v['prep'], 15, 240, base.prep)),
     shiftWork: v['shiftWork'] === true, shiftTypes: types.length ? types : base.shiftTypes, shifts: byDay(v['shifts'], (x) => (typeof x === 'string' && x ? x : null)),
@@ -167,6 +170,7 @@ export function read(v: unknown): State | null {
     sessions: list(v['sessions']).map(session).filter(present), closed: byDay(v['closed'], closing),
     said: isBag(v['said']) ? Object.fromEntries(Object.entries(v['said']).filter((e): e is [string, DayKey] => isKey(e[1]))) : {},
     goals: list(v['goals']).map(goal).filter(present), plans: list(v['plans']).map(plan).filter(present), journal: byDay(v['journal'], entry), notes: list(v['notes']).map(note).filter(present),
+    ...(cal ? { cal } : {}),
   };
 }
 export const written = (s: State): string => JSON.stringify({ app: 'cadran', ...s });

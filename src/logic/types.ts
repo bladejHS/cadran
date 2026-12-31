@@ -57,6 +57,8 @@ export interface Item {
   guess?: number;
   /** Its box in the matrix of urgent and important: do now, plan, make short, let go. */
   box?: Box;
+  /** Minutes before it that the phone's calendar rings; null rings never, missing means ten. */
+  remind?: number | null;
 }
 export type Box = 0 | 1 | 2 | 3;
 export const isBox = (v: unknown): v is Box => v === 0 || v === 1 || v === 2 || v === 3;
@@ -115,4 +117,6 @@ export interface State {
   plans: Plan[];
   journal: Record<DayKey, Entry>;
   notes: Note[];
+  /** The calendar the phone subscribes to: its secret code and whether the habits ring too. */
+  cal?: { key: string; habits: boolean };
 }
